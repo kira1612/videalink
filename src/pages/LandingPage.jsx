@@ -633,25 +633,9 @@ export default function LandingPage() {
             <div className="w-full max-w-[1220px] mx-auto relative z-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center text-left">
               {/* Left Column: Editorial Copy + Luminous Left-Accent Spec Cards */}
               <FadeIn delay={140} direction="right" className="lg:col-span-5 relative text-left flex flex-col justify-center items-start">
-                <div
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-5 border transition-colors duration-300"
-                  style={{
-                    backgroundColor: silk.surfaceRgba(0.85),
-                    borderColor: silk.leftRgba(0.26),
-                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
-                  }}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full flex-shrink-0 transition-colors duration-300"
-                    style={{
-                      backgroundColor: silk.left,
-                      boxShadow: `0 0 8px ${silk.left}`,
-                    }}
-                  />
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-300">
-                    02 / {t.univConn}
-                  </span>
-                </div>
+                <span className="font-mono text-xs tracking-[0.06em] text-white/55 mb-4">
+                  02 / {t.univConn}
+                </span>
 
                 <h3
                   className="text-[clamp(1.85rem,min(3.5vw,4.7vh),2.9rem)] font-bold tracking-[-0.03em] leading-[1.12] mb-[clamp(14px,2.2vh,20px)]"

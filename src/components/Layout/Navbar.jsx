@@ -1,22 +1,26 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell, Search, RefreshCw, Check, Activity, AlertCircle,
-  CheckCircle2, XCircle, Settings, User, Menu, X
+  CheckCircle2, XCircle, Menu, X, ArrowRight, Inbox
 } from 'lucide-react';
-
-const mockNotifications = [
-  { id: 1, type: 'warning', title: 'Device offline', body: 'ESP32-Lab-02 has been offline for 5m', time: '5m ago', read: false },
-  { id: 2, type: 'success', title: 'Data synced', body: 'Bucket "sensors-prod" synced 1.2k rows', time: '18m ago', read: false },
-  { id: 3, type: 'info', title: 'Endpoint triggered', body: 'Webhook /api/alert was triggered', time: '1h ago', read: true },
-];
+import { dashboardApi, devicesApi } from '../../services/api';
+import { getUserScopedKey } from '../../utils/dashboardPrefs';
 
 const notifType = {
   warning: { Icon: AlertCircle, bg: 'bg-amber-500/10', text: 'text-amber-400', dot: 'bg-amber-400' },
   success: { Icon: CheckCircle2, bg: 'bg-emerald-500/10', text: 'text-emerald-400', dot: 'bg-emerald-400' },
-  info: { Icon: Activity, bg: 'bg-primary-500/10', text: 'text-primary-400', dot: 'bg-primary-400' },
+  info: { Icon: Activity, bg: 'bg-sky-500/10', text: 'text-sky-400', dot: 'bg-sky-400' },
   error: { Icon: XCircle, bg: 'bg-rose-500/10', text: 'text-rose-400', dot: 'bg-rose-400' },
 };
+
+function inferActivityType(item) {
+  const txt = `${item?.type || ''} ${item?.event || ''}`.toLowerCase();
+  if (txt.includes('error') || txt.includes('fail') || txt.includes('gagal')) return 'error';
+  if (txt.includes('offline') || txt.includes('warn') || txt.includes('alert') || txt.includes('trigger')) return 'warning';
+  if (txt.includes('online') || txt.includes('connect') || txt.includes('sync') || txt.includes('create')) return 'success';
+  return 'info';
+}
 
 export default function Navbar({ title, onOpenMobileNav }) {
   const navigate = useNavigate();
@@ -30,13 +34,99 @@ export default function Navbar({ title, onOpenMobileNav }) {
     }
   });
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState('all'); // 'all' | 'unread'
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [notifs, setNotifs] = useState(mockNotifications);
+  const [notifs, setNotifs] = useState([]);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [readIds, setReadIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(getUserScopedKey('iot_read_notifs'));
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const notifRef = useRef(null);
 
-  const unread = notifs.filter(n => !n.read).length;
+  const persistReadIds = useCallback((nextSet) => {
+    try {
+      localStorage.setItem(getUserScopedKey('iot_read_notifs'), JSON.stringify(Array.from(nextSet).slice(-120)));
+    } catch {}
+  }, []);
+
+  const loadNotifications = useCallback(async (showSpinner = false) => {
+    if (!localStorage.getItem('iot_token')) return;
+    if (showSpinner) setNotifLoading(true);
+    try {
+      const [actRes, devRes] = await Promise.all([
+        dashboardApi.activity().catch(() => ({ data: [] })),
+        devicesApi.list().catch(() => ({ data: [] })),
+      ]);
+      const activities = Array.isArray(actRes?.data) ? actRes.data : (actRes?.data?.data || []);
+      const devices = Array.isArray(devRes?.data) ? devRes.data : (devRes?.data?.data || []);
+
+      const items = [];
+      devices
+        .filter((d) => d.status === 'offline' || d.status === 'warning')
+        .slice(0, 4)
+        .forEach((d) => {
+          items.push({
+            id: `dev-status-${d.id}-${d.status}`,
+            type: d.status === 'warning' ? 'warning' : 'error',
+            title: `${d.name || 'Perangkat'} ${d.status === 'warning' ? 'butuh perhatian' : 'sedang offline'}`,
+            body: d.type ? `Tipe ${d.type} • Periksa koneksi perangkat` : 'Periksa koneksi daya atau jaringan perangkat',
+            time: 'Status live',
+            to: `/app/devices/${d.id}`,
+          });
+        });
+
+      activities.slice(0, 10).forEach((a, idx) => {
+        items.push({
+          id: `act-${a.id ?? `${a.event}-${a.device}-${a.time}-${idx}`}`,
+          type: inferActivityType(a),
+          title: a.event || 'Aktivitas sistem',
+          body: a.device || 'Platform VideaLink',
+          time: a.time || 'Baru saja',
+          to: null,
+        });
+      });
+
+      setNotifs(items);
+    } finally {
+      if (showSpinner) setNotifLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNotifications(false);
+    const iv = setInterval(() => loadNotifications(false), 30000);
+    return () => clearInterval(iv);
+  }, [loadNotifications]);
+
+  const markAsRead = (id) => {
+    setReadIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      persistReadIds(next);
+      return next;
+    });
+  };
+
+  const markAllAsRead = () => {
+    setReadIds((prev) => {
+      const next = new Set(prev);
+      notifs.forEach((n) => next.add(n.id));
+      persistReadIds(next);
+      return next;
+    });
+  };
+
+  const unread = notifs.filter((n) => !readIds.has(n.id)).length;
+  const visibleNotifs = notifTab === 'unread' ? notifs.filter((n) => !readIds.has(n.id)) : notifs;
 
   useEffect(() => {
     const h = () => {
@@ -51,11 +141,20 @@ export default function Navbar({ title, onOpenMobileNav }) {
   }, []);
 
   useEffect(() => {
-    const h = (e) => {
+    const onDown = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
     };
-    if (notifOpen) document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
+    const onKey = (e) => {
+      if (e.key === 'Escape') setNotifOpen(false);
+    };
+    if (notifOpen) {
+      document.addEventListener('mousedown', onDown);
+      window.addEventListener('keydown', onKey);
+    }
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [notifOpen]);
 
   const handleRefresh = () => {
@@ -80,190 +179,236 @@ export default function Navbar({ title, onOpenMobileNav }) {
     setMobileSearchOpen(false);
   };
 
+  const initials = (currentUser?.name || 'U')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase())
+    .join('');
+
   return (
     <header
-      className="sticky top-0 z-30 pb-2.5 sm:pb-3 px-3 sm:px-6 bg-slate-950/85 backdrop-blur-xl transition-colors duration-300 border-b border-slate-800/40 sm:border-b-0"
-      style={{ paddingTop: 'max(0.65rem, env(safe-area-inset-top))' }}
+      className="sticky top-0 z-30 px-4 sm:px-6 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/70 transition-colors duration-200"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <div className="flex items-center justify-between gap-2 sm:gap-4">
-      {/* ── Left: Brand Mark (mobile) + Breadcrumbs ── */}
-      <div className="flex items-center gap-2.5 min-w-0">
-        {onOpenMobileNav && (
-          <button
-            type="button"
-            onClick={onOpenMobileNav}
-            className="hidden sm:flex lg:hidden w-10 h-10 -ml-1 items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
-            title="Buka Menu Navigasi"
-            aria-label="Buka Menu Navigasi"
-          >
-            <Menu size={19} />
-          </button>
-        )}
-        <div className="min-w-0">
-          <div className="hidden sm:flex items-center gap-1.5 text-[12px]">
-            <span className="text-slate-400 font-normal">Pages</span>
-            <span className="text-slate-500">/</span>
-            <span className="text-slate-100 font-medium truncate">{title}</span>
-          </div>
-          <h1 className="text-[15px] font-extrabold text-slate-100 tracking-tight sm:mt-0.5 truncate">
+      <div className="h-14 flex items-center justify-between gap-3">
+        {/* ── Left: Mobile Drawer Trigger + Single Crisp Title ── */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onOpenMobileNav && (
+            <button
+              type="button"
+              onClick={onOpenMobileNav}
+              className="hidden sm:flex lg:hidden w-8 h-8 -ml-1 items-center justify-center rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-900 transition-colors shrink-0 cursor-pointer"
+              title="Buka Menu Navigasi"
+              aria-label="Buka Menu Navigasi"
+            >
+              <Menu size={17} />
+            </button>
+          )}
+          <h1 className="text-[15px] font-semibold text-slate-100 tracking-[-0.015em] truncate">
             {title}
           </h1>
         </div>
-      </div>
 
-      {/* ── Right: Search Pill + User + Settings + Bell ── */}
-      <div className="flex items-center gap-1 sm:gap-3 flex-shrink-0">
-        {/* Mobile Search Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileSearchOpen(v => !v)}
-          className="sm:hidden w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition-all"
-          aria-label="Cari halaman"
-        >
-          {mobileSearchOpen ? <X size={16} /> : <Search size={16} />}
-        </button>
-
-        {/* Search Input ("Type here...") */}
-        <form onSubmit={handleSearchSubmit} className="relative hidden sm:block">
-          <Search
-            size={14}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Type here..."
-            className="w-[180px] md:w-[200px] lg:w-[220px] pl-9 pr-3.5 py-2 rounded-2xl text-[12px] text-slate-100 placeholder-slate-500 bg-slate-800/90 border border-slate-700/70 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all duration-200"
-          />
-        </form>
-
-        {/* User / Profile Button */}
-        <Link
-          to="/app/settings"
-          className="hidden sm:flex items-center gap-1.5 text-[12px] font-bold text-slate-300 hover:text-primary-400 transition-colors px-1.5 py-1 min-h-[36px]"
-          title="Profile & Account"
-        >
-          <User size={14} style={{ color: 'rgb(var(--primary-400))' }} />
-          <span className="hidden md:inline truncate max-w-[120px]">
-            {currentUser?.name || 'Sign In'}
-          </span>
-        </Link>
-
-        {/* Settings Icon (hidden on xs since accessible via Bottom Nav Menu) */}
-        <Link
-          to="/app/settings"
-          className="hidden sm:flex w-9 h-9 items-center justify-center rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition-all"
-          title="Settings"
-          aria-label="Settings"
-        >
-          <Settings size={16} />
-        </Link>
-
-        {/* Refresh Icon */}
-        <button
-          id="navbar-refresh"
-          onClick={handleRefresh}
-          className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition-all"
-          title="Refresh"
-          aria-label="Refresh data"
-        >
-          <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-        </button>
-
-        {/* Notifications Bell */}
-        <div className="relative" ref={notifRef}>
+        {/* ── Right: Command Search + Utility Icons + Profile Chip ── */}
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          {/* Mobile Search Toggle */}
           <button
-            id="navbar-notifications"
-            onClick={() => setNotifOpen(v => !v)}
-            className="relative w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition-all"
-            aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+            type="button"
+            onClick={() => setMobileSearchOpen((v) => !v)}
+            className="sm:hidden w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-900 transition-colors cursor-pointer"
+            aria-label="Cari halaman"
           >
-            <Bell size={16} />
-            {unread > 0 && (
-              <span
-                className="absolute top-2 right-2 w-[6px] h-[6px] rounded-full ring-[1.5px] ring-slate-950"
-                style={{ background: 'rgb(var(--primary-500))' }}
-              />
-            )}
+            {mobileSearchOpen ? <X size={15} /> : <Search size={15} />}
           </button>
 
-          {notifOpen && (
-            <div
-              className="absolute right-0 top-12 w-[min(calc(100vw-1.5rem),330px)] rounded-2xl overflow-hidden shadow-2xl vision-card z-50"
-              style={{ animation: 'fadeInDown 0.15s ease-out' }}
+          {/* Compact Search Input */}
+          <form onSubmit={handleSearchSubmit} className="relative hidden sm:block">
+            <Search
+              size={13}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari halaman..."
+              className="w-[180px] md:w-[220px] pl-8 pr-3 py-1.5 rounded-lg text-xs text-slate-200 placeholder-slate-500 bg-slate-900/80 border border-slate-800 hover:border-slate-700 focus:outline-none focus:border-slate-600 focus:bg-slate-900 transition-colors"
+            />
+          </form>
+
+          {/* Refresh */}
+          <button
+            id="navbar-refresh"
+            type="button"
+            onClick={handleRefresh}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-900 transition-colors cursor-pointer"
+            title="Muat ulang"
+            aria-label="Refresh data"
+          >
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+          </button>
+
+          {/* Notifications */}
+          <div className="relative" ref={notifRef}>
+            <button
+              id="navbar-notifications"
+              type="button"
+              onClick={() => {
+                const next = !notifOpen;
+                setNotifOpen(next);
+                if (next) loadNotifications(notifs.length === 0);
+              }}
+              className="relative w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-900 transition-colors cursor-pointer"
+              aria-label={`Notifikasi${unread > 0 ? `, ${unread} belum dibaca` : ''}`}
             >
-              {/* Header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
-                <div className="flex items-center gap-2">
-                  <Bell size={13} style={{ color: 'rgb(var(--primary-400))' }} />
-                  <span className="text-[13px] font-bold text-slate-100">Notifications</span>
-                  {unread > 0 && (
-                    <span
-                      className="text-[10px] font-black px-1.5 py-0.5 rounded-full"
-                      style={{ background: 'rgb(var(--primary-500) / 0.2)', color: 'rgb(var(--primary-300))' }}
-                    >
-                      {unread}
-                    </span>
+              <Bell size={15} />
+              {unread > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-primary-400 ring-2 ring-slate-950" />
+              )}
+            </button>
+
+            {notifOpen && (
+              <div
+                className="absolute right-0 top-10 w-[min(calc(100vw-1.5rem),340px)] rounded-xl overflow-hidden bg-slate-950/95 backdrop-blur-xl border border-slate-800 shadow-[0_18px_48px_rgba(0,0,0,0.5)] z-50"
+                style={{ animation: 'fadeInDown 0.14s ease-out' }}
+              >
+                {/* Header */}
+                <div className="px-4 pt-3 pb-2 border-b border-slate-800/80 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13px] font-semibold text-slate-100 tracking-tight">Notifikasi</span>
+                      {unread > 0 && (
+                        <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                          {unread}
+                        </span>
+                      )}
+                    </div>
+                    {unread > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllAsRead}
+                        className="text-[11px] text-slate-400 hover:text-slate-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Check size={12} /> Tandai dibaca
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Clean Underline Filter Tabs */}
+                  <div className="flex items-center gap-4 text-xs -mb-2">
+                    {[
+                      { id: 'all', label: 'Semua' },
+                      { id: 'unread', label: `Belum dibaca${unread > 0 ? ` (${unread})` : ''}` },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setNotifTab(tab.id)}
+                        className={`pb-2 border-b-2 transition-colors cursor-pointer ${
+                          notifTab === tab.id
+                            ? 'border-slate-200 text-slate-100 font-medium'
+                            : 'border-transparent text-slate-500 hover:text-slate-300'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Body */}
+                <div className="max-h-[300px] overflow-y-auto divide-y divide-slate-800/60">
+                  {notifLoading ? (
+                    <div className="px-4 py-8 text-center text-xs text-slate-500">
+                      Memuat aktivitas terbaru...
+                    </div>
+                  ) : visibleNotifs.length === 0 ? (
+                    <div className="px-4 py-9 flex flex-col items-center justify-center text-center">
+                      <Inbox size={18} className="text-slate-600 mb-2" />
+                      <p className="text-xs font-medium text-slate-300">
+                        {notifTab === 'unread' ? 'Semua notifikasi sudah dibaca' : 'Belum ada notifikasi'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Status perangkat dan log aktivitas akan muncul di sini.
+                      </p>
+                    </div>
+                  ) : (
+                    visibleNotifs.map((n) => {
+                      const t = notifType[n.type] || notifType.info;
+                      const isRead = readIds.has(n.id);
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            markAsRead(n.id);
+                            if (n.to) {
+                              setNotifOpen(false);
+                              navigate(n.to);
+                            }
+                          }}
+                          className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-slate-900/70 transition-colors cursor-pointer ${isRead ? 'opacity-60' : ''}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5 ${isRead ? 'bg-slate-700' : t.dot}`} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <p className="text-xs font-medium text-slate-100 truncate">{n.title}</p>
+                              <span className="text-[10px] text-slate-500 shrink-0 tabular-nums">{n.time}</span>
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5 leading-snug truncate">{n.body}</p>
+                          </div>
+                        </button>
+                      );
+                    })
                   )}
                 </div>
-                {unread > 0 && (
-                  <button
-                    onClick={() => setNotifs(n => n.map(x => ({ ...x, read: true })))}
-                    className="text-[11px] font-semibold flex items-center gap-1"
-                    style={{ color: 'rgb(var(--primary-400))' }}
+
+                {/* Footer */}
+                <div className="px-4 py-2.5 border-t border-slate-800/80 bg-slate-950/80 flex items-center justify-between text-[11px]">
+                  <Link
+                    to="/app/settings"
+                    onClick={() => setNotifOpen(false)}
+                    className="text-slate-400 hover:text-slate-100 transition-colors inline-flex items-center gap-1"
                   >
-                    <Check size={11} /> Mark all read
+                    Pengaturan notifikasi <ArrowRight size={11} />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => loadNotifications(true)}
+                    className="text-slate-500 hover:text-slate-200 transition-colors cursor-pointer"
+                  >
+                    Segarkan
                   </button>
-                )}
+                </div>
               </div>
+            )}
+          </div>
 
-              {/* Items */}
-              <div className="max-h-[260px] overflow-y-auto divide-y divide-slate-800/60">
-                {notifs.map(n => {
-                  const t = notifType[n.type] || notifType.info;
-                  return (
-                    <button
-                      key={n.id}
-                      onClick={() => setNotifs(p => p.map(x => x.id === n.id ? { ...x, read: true } : x))}
-                      className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-slate-800/50 transition-colors ${n.read ? 'opacity-50' : ''}`}
-                    >
-                      <div className={`w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${t.bg}`}>
-                        <t.Icon size={13} className={t.text} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[12px] font-bold text-slate-200 leading-tight">{n.title}</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{n.body}</p>
-                        <p className="text-[10px] text-slate-500 mt-1">{n.time}</p>
-                      </div>
-                      {!n.read && <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 mt-1.5 ${t.dot}`} />}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="hidden sm:block w-px h-4 bg-slate-800 mx-0.5" />
 
-              {/* Footer */}
-              <div className="px-4 py-2.5 text-center border-t border-slate-700/50">
-                <button
-                  onClick={() => setNotifOpen(false)}
-                  className="text-[11px] font-semibold"
-                  style={{ color: 'rgb(var(--primary-400))' }}
-                >
-                  Close notifications
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Clean Profile Chip (replaces duplicate User + Settings links) */}
+          <Link
+            to="/app/settings"
+            className="hidden sm:flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-lg hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors"
+            title="Profil & Pengaturan"
+          >
+            <span className="w-6 h-6 rounded-md bg-slate-800 border border-slate-700/80 text-[10px] font-semibold text-slate-200 flex items-center justify-center shrink-0">
+              {initials}
+            </span>
+            <span className="hidden md:inline text-xs font-medium text-slate-200 truncate max-w-[128px]">
+              {currentUser?.name || 'Akun'}
+            </span>
+          </Link>
         </div>
-      </div>
       </div>
 
       {/* Mobile Expandable Quick Search */}
       {mobileSearchOpen && (
-        <form onSubmit={handleSearchSubmit} className="sm:hidden relative mt-2.5">
+        <form onSubmit={handleSearchSubmit} className="sm:hidden relative pb-3">
           <Search
-            size={14}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            size={13}
+            className="absolute left-3 top-[13px] text-slate-500 pointer-events-none"
           />
           <input
             type="search"
@@ -271,7 +416,7 @@ export default function Navbar({ title, onOpenMobileNav }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari halaman (devices, buckets, settings)..."
-            className="w-full min-h-[42px] pl-9 pr-3.5 py-2 rounded-xl text-[13px] text-slate-100 placeholder-slate-500 bg-slate-800/90 border border-slate-700/70 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+            className="w-full h-9 pl-8 pr-3 rounded-lg text-xs text-slate-100 placeholder-slate-500 bg-slate-900 border border-slate-800 focus:outline-none focus:border-slate-600"
           />
         </form>
       )}

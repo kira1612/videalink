@@ -53,7 +53,7 @@ export default function Layout() {
     : subtitle;
 
   return (
-    <div className="min-h-[100dvh] flex bg-slate-950 relative overflow-x-hidden transition-colors duration-300">
+    <div className="min-h-[100dvh] flex bg-slate-950 relative overflow-x-clip transition-colors duration-300">
       {/* ── Ambient Vision UI Theme-Reactive Glow Backdrop ── */}
       <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
         <div
@@ -96,7 +96,7 @@ export default function Layout() {
           subtitle={resolvedSubtitle}
           onOpenMobileNav={() => setMobileOpen(true)}
         />
-        <main ref={mainRef} className="flex-1 px-3 sm:px-6 pb-24 lg:pb-8 pt-2 overflow-x-hidden overflow-y-auto">
+        <main ref={mainRef} className="flex-1 px-3 sm:px-6 pb-24 lg:pb-8 pt-2 overflow-x-clip">
           <Outlet />
         </main>
       </div>

@@ -24,6 +24,7 @@ export default function Guide() {
   const [copiedKey, setCopiedKey] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'user' | 'admin'
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const copyToClipboard = (text, key) => {
     navigator.clipboard.writeText(text);
@@ -719,230 +720,194 @@ void loop() {
     }
   }, [activeArticle]);
 
+  const currentArticleMeta = flatArticles[currentIndex] || {
+    sectionTitle: 'Getting started',
+    label: 'Pengenalan & Instalasi',
+  };
+
   return (
-    <div className="min-h-screen text-slate-100 font-sans pb-16">
-      
-      {/* ── TOP DOCS SUB-NAVBAR (Vision UI Style) ── */}
-      <div className="vision-card p-4 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="vision-icon-box w-10 h-10 rounded-xl font-black text-white text-lg flex-shrink-0">
-            V
+    <div className="min-h-screen text-slate-100 font-sans pb-14">
+      {/* Unified Editorial Docs Shell — hairline dividers, zero nested-card bloat */}
+      <div className="rounded-2xl border border-slate-800/80 bg-slate-950/65 backdrop-blur-md overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.22)]">
+        {/* ── COMPACT TOP UTILITY BAR (Breadcrumb + Search + Admin Role Switcher) ── */}
+        <header className="px-4 sm:px-6 py-3 border-b border-slate-800/80 bg-slate-950/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer"
+            >
+              <BookOpen size={14} />
+              <span className="font-medium">Menu</span>
+            </button>
+            <span className="hidden sm:inline font-semibold text-slate-200 tracking-tight">Docs</span>
+            <ChevronRight size={13} className="hidden sm:inline text-slate-600 shrink-0" />
+            <span className="text-slate-400 truncate">{currentArticleMeta.sectionTitle}</span>
+            <ChevronRight size={13} className="text-slate-600 shrink-0" />
+            <span className="text-slate-100 font-medium truncate">{currentArticleMeta.label}</span>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-slate-100 text-sm tracking-tight">VideaLink Docs</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary-500/15 text-primary-400 border border-primary-500/25 font-bold">
-                v2.4 LTS
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400">Pusat Panduan & Dokumentasi Resmi Platform IoT</p>
-          </div>
-        </div>
 
-        {/* Search Input Filter */}
-        <div className="relative w-full md:w-80">
-          <Search className="absolute left-3 top-2.5 text-slate-500" size={14} />
-          <input
-            type="text"
-            placeholder="Cari dokumentasi (mis: esp32, esp8266, mqtt, http)..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full vision-inner-box rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-primary-500/50 transition-colors"
-          />
-        </div>
-      </div>
-
-      {/* ── MAIN 3-COLUMN LAYOUT ALA BOOTSTRAP DOCS ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        
-        {/* ── LEFT SIDEBAR: DOCS NAVIGATION ── */}
-        <aside className="lg:col-span-3 vision-card p-4 lg:sticky lg:top-4 max-h-[calc(100vh-2rem)] overflow-y-auto custom-scrollbar">
-          
-          {/* Header Role Info & Switcher (Hanya admin yang memiliki filter switcher) */}
-          <div className="mb-4 space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold px-1 flex items-center justify-between">
-              <span>{currentUser?.role === 'admin' ? 'Filter Tampilan' : 'Panduan Pengguna'}</span>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full uppercase font-bold ${
-                currentUser?.role === 'admin' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-              }`}>
-                Role: {currentUser?.role || 'user'}
-              </span>
-            </div>
-
-            {currentUser?.role === 'admin' ? (
-              <div className="grid grid-cols-3 gap-1 p-1 bg-slate-950/70 rounded-xl border border-slate-800 text-[11px] font-bold">
-                <button
-                  onClick={() => setRoleFilter('all')}
-                  className={`py-1.5 rounded-lg transition-all ${
-                    roleFilter === 'all'
-                      ? 'bg-primary-500 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Semua (Full)
-                </button>
-                <button
-                  onClick={() => setRoleFilter('user')}
-                  className={`py-1.5 rounded-lg transition-all ${
-                    roleFilter === 'user'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  User Saja
-                </button>
-                <button
-                  onClick={() => setRoleFilter('admin')}
-                  className={`py-1.5 rounded-lg transition-all ${
-                    roleFilter === 'admin'
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  Admin Saja
-                </button>
-              </div>
-            ) : (
-              <div className="p-2 rounded-xl bg-blue-950/20 border border-blue-900/30 text-[11px] text-blue-300">
-                📘 Menampilkan panduan operasional perangkat & visualisasi untuk akun <b>User</b>.
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            {currentUser?.role === 'admin' && (
+              <div
+                className="inline-flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-medium shrink-0"
+                role="tablist"
+                aria-label="Filter dokumentasi berdasarkan role"
+              >
+                {[
+                  { id: 'all', label: 'Semua' },
+                  { id: 'user', label: 'User' },
+                  { id: 'admin', label: 'Admin' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setRoleFilter(tab.id)}
+                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      roleFilter === tab.id
+                        ? 'bg-slate-800 text-white font-semibold'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             )}
+
+            <div className="relative flex-1 sm:w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" size={14} />
+              <input
+                type="text"
+                placeholder="Cari panduan (esp32, mqtt, http)..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-slate-900/80 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-slate-600 transition-colors"
+              />
+            </div>
           </div>
+        </header>
 
-          <div className="space-y-4 pt-2 border-t border-slate-800/70">
-            {docSections.map((section) => {
-              const SectionIcon = section.icon;
-              const isAdmin = currentUser?.role === 'admin';
+        {/* ── 3-COLUMN EDITORIAL DOCUMENTATION BODY ── */}
+        <div className="flex flex-col lg:flex-row items-stretch">
+          {/* ── LEFT SIDEBAR: CLEAN RAIL NAVIGATION (No badge spam, no text truncation) ── */}
+          <aside
+            className={`${
+              mobileNavOpen ? 'block' : 'hidden'
+            } lg:block w-full lg:w-[260px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-slate-950/40 px-4 py-5 lg:sticky lg:top-0 lg:max-h-[calc(100vh-8rem)] overflow-y-auto custom-scrollbar`}
+          >
+            <nav className="space-y-6" aria-label="Navigasi Dokumentasi">
+              {docSections.map((section) => {
+                const isAdmin = currentUser?.role === 'admin';
+                if (section.adminOnly && !isAdmin) return null;
 
-              // Jika section adminOnly dan user biasa yang login, sembunyikan total
-              if (section.adminOnly && !isAdmin) return null;
+                const filteredItems = section.items.filter((it) => {
+                  const matchSearch =
+                    it.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    it.tag.toLowerCase().includes(searchQuery.toLowerCase());
+                  if (!isAdmin && it.role !== 'user') return false;
+                  const matchRole = roleFilter === 'all' || it.role === roleFilter;
+                  return matchSearch && matchRole;
+                });
 
-              // Filter pencarian dan role
-              const filteredItems = section.items.filter(it => {
-                const matchSearch = it.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                  it.tag.toLowerCase().includes(searchQuery.toLowerCase());
-                
-                // Jika user biasa login: HANYA izinkan item ber-role 'user'
-                if (!isAdmin && it.role !== 'user') return false;
+                if (filteredItems.length === 0) return null;
 
-                // Jika admin login: saring sesuai tab roleFilter
-                const matchRole = roleFilter === 'all' || it.role === roleFilter;
-                return matchSearch && matchRole;
-              });
-
-              if (filteredItems.length === 0) return null;
-
-              return (
-                <div key={section.id} className="space-y-1">
-                  <div className="flex items-center justify-between px-2 py-1 text-xs font-bold text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <SectionIcon size={14} className="text-primary-400" />
+                return (
+                  <div key={section.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between px-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
                       <span>{section.title}</span>
+                      {section.adminOnly && (
+                        <span className="text-[10px] font-normal normal-case tracking-normal text-slate-500">
+                          Admin
+                        </span>
+                      )}
                     </div>
-                    {section.adminOnly && (
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-950/60 text-purple-400 border border-purple-800/60 font-semibold uppercase">
-                        Admin Only
-                      </span>
-                    )}
-                  </div>
 
-                  <div className="space-y-0.5 ml-2 pl-3 border-l border-slate-800">
-                    {filteredItems.map((item) => {
-                      const isSelected = activeArticle === item.id;
-                      const isAdminItem = item.role === 'admin';
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => selectArticle(section.id, item.id)}
-                          className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all flex items-center justify-between gap-1.5 ${
-                            isSelected
-                              ? 'bg-primary-500/10 text-primary-400 font-bold shadow-sm border border-primary-500/20'
-                              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                          }`}
-                        >
-                          <span className="truncate flex-1">{item.label}</span>
-                          <div className="flex items-center gap-1 flex-shrink-0">
-                            {isAdminItem ? (
-                              <span className="text-[9px] px-1 py-0.2 rounded font-mono uppercase bg-purple-900/40 text-purple-300 border border-purple-700/40 font-bold">
-                                Admin
-                              </span>
-                            ) : (
-                              <span className="text-[9px] px-1 py-0.2 rounded font-mono uppercase bg-blue-900/30 text-blue-300 border border-blue-700/30">
-                                User
-                              </span>
+                    <div className="space-y-0.5 border-l border-slate-800/90 ml-2">
+                      {filteredItems.map((item) => {
+                        const isSelected = activeArticle === item.id;
+                        const isAdminItem = item.role === 'admin';
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              selectArticle(section.id, item.id);
+                              setMobileNavOpen(false);
+                            }}
+                            className={`w-full text-left pl-3.5 pr-2 py-1.5 -ml-px border-l-2 text-[13px] leading-snug transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                              isSelected
+                                ? 'border-primary-400 text-white font-semibold bg-slate-900/50 rounded-r-md'
+                                : 'border-transparent text-slate-400 hover:text-slate-100 hover:border-slate-600'
+                            }`}
+                          >
+                            <span>{item.label}</span>
+                            {isAdminItem && !section.adminOnly && (
+                              <span
+                                className="w-1.5 h-1.5 rounded-full bg-amber-400/80 shrink-0"
+                                title="Khusus Admin"
+                              />
                             )}
-                            {item.tag && (
-                              <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono uppercase ${
-                                isSelected
-                                  ? 'bg-primary-500/20 text-primary-300 font-semibold'
-                                  : 'bg-slate-800 text-slate-500'
-                              }`}>
-                                {item.tag}
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </aside>
+                );
+              })}
+            </nav>
+          </aside>
 
-        {/* ── CENTER: ARTICLE CONTENT ── */}
-        <main className="lg:col-span-7 space-y-8 vision-card p-6 sm:p-9">
+          {/* ── CENTER: BREATHABLE EDITORIAL READING COLUMN ── */}
+          <main className="flex-1 min-w-0 px-6 sm:px-10 lg:px-12 py-8 sm:py-10">
+            <div className="max-w-[740px] mx-auto space-y-8">
           
           {/* ARTICLE: Pengenalan & Instalasi */}
           {activeArticle === 'install' && (
-            <article className="space-y-6">
-              <div className="border-b border-slate-800 pb-5">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-500/10 text-primary-400 text-xs font-mono mb-3 border border-primary-500/20">
-                  <Compass size={13} /> Getting Started
-                </div>
-                <h1 className="text-3xl font-black text-slate-100 tracking-tight">
+            <article className="space-y-8">
+              <div className="border-b border-slate-800/80 pb-6">
+                <p className="text-xs font-semibold tracking-wide text-primary-400 mb-2">
+                  Getting Started
+                </p>
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-50 tracking-[-0.025em]">
                   Pengenalan & Instalasi Platform
                 </h1>
-                <p className="mt-2 text-slate-400 text-sm leading-relaxed">
-                  VideaLink adalah platform IoT terpadu berbasis web yang dirancang untuk mengontrol, menyimpan data telemetri, dan memvisualisasikan perangkat keras cerdas secara real-time.
+                <p className="mt-3 text-slate-400 text-sm sm:text-[15px] leading-relaxed">
+                  VideaLink adalah platform IoT berbasis web untuk mengontrol perangkat, menyimpan data telemetri time-series, dan memantau sensor secara real-time.
                 </p>
               </div>
 
-              <section id="toc-intro" className="space-y-3 pt-2">
-                <h2 className="text-lg font-bold text-slate-200 flex items-center gap-2">
-                  <ChevronRight size={16} className="text-primary-400" />
+              <section id="toc-intro" className="space-y-2.5">
+                <h2 className="text-base sm:text-lg font-semibold text-slate-100 tracking-tight">
                   Apa itu VideaLink?
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                  Platform ini bertindak sebagai jembatan cerdas antara perangkat keras (seperti ESP8266, ESP32, Arduino, Raspberry Pi) dan antarmuka web modern. Mendukung dua protokol utama industri: <b>MQTT Broker</b> untuk pengiriman data ultra-cepat hemat daya dan <b>HTTP/REST API</b> untuk integrasi standar.
+                <p className="text-sm text-slate-400 leading-7">
+                  Platform ini menghubungkan mikrokontroler (ESP8266, ESP32, Arduino, Raspberry Pi) ke antarmuka web melalui dua protokol utama: <span className="text-slate-200 font-medium">MQTT Broker</span> untuk telemetri real-time berlatensi rendah dan <span className="text-slate-200 font-medium">HTTP/REST API</span> untuk integrasi standar.
                 </p>
               </section>
 
-              <section id="toc-prereq" className="space-y-3 pt-4">
-                <h2 className="text-lg font-bold text-slate-200 flex items-center gap-2">
-                  <ChevronRight size={16} className="text-primary-400" />
+              <section id="toc-prereq" className="space-y-3">
+                <h2 className="text-base sm:text-lg font-semibold text-slate-100 tracking-tight">
                   Persyaratan Sistem
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-800">
-                    <span className="font-bold text-slate-200 block mb-1">Backend & Server</span>
-                    <span className="text-slate-400">PHP 8.2+, Composer, MySQL / MariaDB, Node.js 18+ (untuk daemon listener).</span>
+                  <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/90 space-y-1">
+                    <span className="font-semibold text-slate-100 block">Backend & Server</span>
+                    <span className="text-slate-400 leading-relaxed block">PHP 8.2+, Composer, MySQL / MariaDB, dan Node.js 18+ untuk daemon MQTT listener.</span>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-slate-800/40 border border-slate-800">
-                    <span className="font-bold text-slate-200 block mb-1">Hardware & Firmware</span>
-                    <span className="text-slate-400">ESP8266 (NodeMCU/Wemos D1) atau ESP32, kabel data USB, Arduino IDE 2.x.</span>
+                  <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/90 space-y-1">
+                    <span className="font-semibold text-slate-100 block">Hardware & Firmware</span>
+                    <span className="text-slate-400 leading-relaxed block">ESP8266 (NodeMCU / Wemos D1) atau ESP32, kabel data USB, dan Arduino IDE 2.x.</span>
                   </div>
                 </div>
               </section>
 
-              <section id="toc-quick-setup" className="space-y-3 pt-4">
-                <h2 className="text-lg font-bold text-slate-200 flex items-center gap-2">
-                  <ChevronRight size={16} className="text-primary-400" />
+              <section id="toc-quick-setup" className="space-y-3">
+                <h2 className="text-base sm:text-lg font-semibold text-slate-100 tracking-tight">
                   Langkah Instalasi Cepat
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                  Untuk menjalankan listener MQTT yang menyalurkan data sensor dari broker ke dashboard web:
+                <p className="text-sm text-slate-400 leading-7">
+                  Jalankan daemon listener MQTT berikut untuk menyalurkan data sensor dari broker ke dashboard:
                 </p>
 
                 <div className="bg-[#0b1120] border border-slate-800 rounded-xl overflow-hidden shadow-inner">
@@ -1691,70 +1656,84 @@ void loop() {
             </article>
           )}
 
-          {/* ── PREVIOUS & NEXT ARTICLE NAVIGATION DENGAN NAMA BAB OTOMATIS ALA BOOTSTRAP ── */}
-          <div className="border-t border-slate-800 pt-6 mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
-            {prevArticle ? (
-              <button
-                onClick={() => selectArticle(prevArticle.sectionId, prevArticle.articleId)}
-                className="group flex flex-col items-start px-4 py-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 text-slate-300 transition-all text-left"
-              >
-                <span className="text-[10px] text-slate-500 font-mono uppercase tracking-wider flex items-center gap-1">
-                  <ChevronLeft size={12} /> Halaman Sebelumnya
-                </span>
-                <span className="font-bold text-slate-200 group-hover:text-primary-400 transition-colors mt-0.5">
-                  {prevArticle.label}
-                </span>
-              </button>
-            ) : <div />}
+              {/* ── PREVIOUS & NEXT ARTICLE NAVIGATION ── */}
+              <div className="border-t border-slate-800/80 pt-6 mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                {prevArticle ? (
+                  <button
+                    type="button"
+                    onClick={() => selectArticle(prevArticle.sectionId, prevArticle.articleId)}
+                    className="group flex flex-col items-start px-4 py-3 rounded-xl border border-slate-800 hover:border-slate-700 hover:bg-slate-900/60 transition-colors text-left cursor-pointer"
+                  >
+                    <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <ChevronLeft size={13} /> Sebelumnya
+                    </span>
+                    <span className="font-semibold text-slate-200 group-hover:text-white transition-colors mt-1">
+                      {prevArticle.label}
+                    </span>
+                  </button>
+                ) : <div />}
 
-            {nextArticle ? (
-              <button
-                onClick={() => selectArticle(nextArticle.sectionId, nextArticle.articleId)}
-                className="group flex flex-col items-end px-4 py-2.5 rounded-xl bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/30 text-primary-300 transition-all text-right ml-auto"
-              >
-                <span className="text-[10px] text-primary-400 font-mono uppercase tracking-wider flex items-center gap-1">
-                  Halaman Berikutnya <ChevronRight size={12} />
-                </span>
-                <span className="font-bold text-primary-200 group-hover:text-white transition-colors mt-0.5">
-                  {nextArticle.label}
-                </span>
-              </button>
-            ) : <div />}
-          </div>
-
-        </main>
-
-        {/* ── RIGHT SIDEBAR: "ON THIS PAGE" TABLE OF CONTENTS ALA BOOTSTRAP ── */}
-        <aside className="hidden lg:block lg:col-span-2 text-xs lg:sticky lg:top-4 space-y-4">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
-            <ListTree size={13} className="text-primary-400" />
-            On this page
-          </div>
-
-          <nav className="space-y-1.5 border-l border-slate-800 pl-3">
-            {tableOfContents.map((toc) => (
-              <a
-                key={toc.id}
-                href={`#${toc.id}`}
-                className="block text-slate-400 hover:text-primary-400 py-1 transition-colors leading-snug truncate"
-              >
-                {toc.label}
-              </a>
-            ))}
-          </nav>
-
-          {/* Quick Support Badge */}
-          <div className="pt-6 border-t border-slate-800/60 space-y-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">Community & Info</span>
-            <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-              <span className="text-[11px] text-slate-300 font-bold block">Butuh bantuan firmware?</span>
-              <p className="text-[10px] text-slate-500 leading-relaxed">
-                Tanyakan langsung melalui prompt untuk contoh sensor DHT11, relay, atau LCD I2C.
-              </p>
+                {nextArticle ? (
+                  <button
+                    type="button"
+                    onClick={() => selectArticle(nextArticle.sectionId, nextArticle.articleId)}
+                    className="group flex flex-col items-end px-4 py-3 rounded-xl border border-slate-800 hover:border-slate-700 hover:bg-slate-900/60 transition-colors text-right cursor-pointer"
+                  >
+                    <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                      Berikutnya <ChevronRight size={13} />
+                    </span>
+                    <span className="font-semibold text-slate-200 group-hover:text-white transition-colors mt-1">
+                      {nextArticle.label}
+                    </span>
+                  </button>
+                ) : <div />}
+              </div>
             </div>
-          </div>
-        </aside>
+          </main>
 
+          {/* ── RIGHT SIDEBAR: CLEAN "ON THIS PAGE" TOC ── */}
+          <aside className="hidden xl:block w-[220px] shrink-0 border-l border-slate-800/80 px-5 py-8 text-xs lg:sticky lg:top-0 lg:max-h-[calc(100vh-8rem)] overflow-y-auto space-y-6">
+            <div className="space-y-3">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+                Di halaman ini
+              </div>
+              <nav className="space-y-1.5 border-l border-slate-800 pl-3">
+                {tableOfContents.map((toc) => (
+                  <a
+                    key={toc.id}
+                    href={`#${toc.id}`}
+                    className="block text-slate-400 hover:text-slate-100 py-0.5 transition-colors leading-snug"
+                  >
+                    {toc.label}
+                  </a>
+                ))}
+              </nav>
+            </div>
+
+            <div className="pt-5 border-t border-slate-800/80 space-y-2.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+                Pintasan Kode
+              </div>
+              <div className="space-y-1">
+                {[
+                  { section: 'firmware', id: 'esp32-mqtt', label: 'Firmware ESP32 MQTT' },
+                  { section: 'firmware', id: 'esp8266-http', label: 'Firmware ESP8266 HTTP' },
+                  { section: 'firmware', id: 'arduino-libraries', label: 'Library Arduino IDE' },
+                ].map((shortcut) => (
+                  <button
+                    key={shortcut.id}
+                    type="button"
+                    onClick={() => selectArticle(shortcut.section, shortcut.id)}
+                    className="w-full text-left py-1 text-slate-400 hover:text-primary-400 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <span>{shortcut.label}</span>
+                    <ArrowUpRight size={12} className="shrink-0 opacity-60" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   );
