@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { devicesApi, mqttApi, bucketsApi } from '../services/api';
 import { getUserScopedKey } from '../utils/dashboardPrefs';
+import Architectural2DView from '../components/Architectural2DView';
+import FloorPlanTour from '../components/FloorPlanTour';
 import Swal from 'sweetalert2';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -22,6 +24,7 @@ export const WALL_MATERIALS = {
   matte_slate: {
     id: 'matte_slate',
     label: 'Architectural White',
+    category: 'Netral',
     color: '#f2f4f7',
     hoverColor: '#ffffff',
     swatch: '#f2f4f7',
@@ -30,9 +33,22 @@ export const WALL_MATERIALS = {
     opacity: 1,
     texKind: 'plaster',
   },
+  warm_ivory: {
+    id: 'warm_ivory',
+    label: 'Warm Ivory',
+    category: 'Netral',
+    color: '#f3ece0',
+    hoverColor: '#faf5ec',
+    swatch: '#f0e6d6',
+    roughness: 0.76,
+    metalness: 0.02,
+    opacity: 1,
+    texKind: 'plaster',
+  },
   concrete_white: {
     id: 'concrete_white',
     label: 'Soft Pearl Grey',
+    category: 'Netral',
     color: '#dfe3e8',
     hoverColor: '#ebeef2',
     swatch: '#dfe3e8',
@@ -41,31 +57,22 @@ export const WALL_MATERIALS = {
     opacity: 1,
     texKind: 'plaster',
   },
-  warm_wood: {
-    id: 'warm_wood',
-    label: 'Warm Oak Panel',
-    color: '#d8b994',
-    hoverColor: '#e4c7a3',
-    swatch: '#b89068',
-    roughness: 0.52,
-    metalness: 0.04,
+  raw_concrete: {
+    id: 'raw_concrete',
+    label: 'Beton Industrial',
+    category: 'Netral',
+    color: '#8b929c',
+    hoverColor: '#9ca3ad',
+    swatch: '#8b929c',
+    roughness: 0.84,
+    metalness: 0.05,
     opacity: 1,
-    texKind: 'wood',
-  },
-  glass_frosted: {
-    id: 'glass_frosted',
-    label: 'Glass Partition',
-    color: '#cbd5e1',
-    hoverColor: '#e2e8f0',
-    swatch: '#94a3b8',
-    roughness: 0.08,
-    metalness: 0.22,
-    opacity: 0.26,
-    texKind: 'none',
+    texKind: 'plaster',
   },
   dark_obsidian: {
     id: 'dark_obsidian',
     label: 'Charcoal Slate',
+    category: 'Netral',
     color: '#334155',
     hoverColor: '#475569',
     swatch: '#334155',
@@ -74,9 +81,70 @@ export const WALL_MATERIALS = {
     opacity: 1,
     texKind: 'plaster',
   },
+  matte_black: {
+    id: 'matte_black',
+    label: 'Matte Obsidian',
+    category: 'Netral',
+    color: '#1e2430',
+    hoverColor: '#2c3444',
+    swatch: '#1e2430',
+    roughness: 0.58,
+    metalness: 0.1,
+    opacity: 1,
+    texKind: 'plaster',
+  },
+  warm_wood: {
+    id: 'warm_wood',
+    label: 'Warm Oak Panel',
+    category: 'Kayu',
+    color: '#d8b994',
+    hoverColor: '#e4c7a3',
+    swatch: '#b89068',
+    roughness: 0.52,
+    metalness: 0.04,
+    opacity: 1,
+    texKind: 'wood',
+  },
+  walnut_panel: {
+    id: 'walnut_panel',
+    label: 'Walnut Wood Slat',
+    category: 'Kayu',
+    color: '#78513c',
+    hoverColor: '#8d6149',
+    swatch: '#6b4936',
+    roughness: 0.54,
+    metalness: 0.04,
+    opacity: 1,
+    texKind: 'wood',
+  },
+  sandstone_beige: {
+    id: 'sandstone_beige',
+    label: 'Sandstone Beige',
+    category: 'Aksen',
+    color: '#d5c5b0',
+    hoverColor: '#e2d4c2',
+    swatch: '#d5c5b0',
+    roughness: 0.78,
+    metalness: 0.02,
+    opacity: 1,
+    texKind: 'plaster',
+  },
+  terracotta_clay: {
+    id: 'terracotta_clay',
+    label: 'Terracotta Clay',
+    category: 'Aksen',
+    color: '#b45f48',
+    hoverColor: '#c76e56',
+    swatch: '#b45f48',
+    roughness: 0.72,
+    metalness: 0.03,
+    opacity: 1,
+    texKind: 'plaster',
+  },
   accent_espresso: {
     id: 'accent_espresso',
     label: 'Espresso Accent',
+    category: 'Aksen',
     color: '#462c27',
     hoverColor: '#593933',
     swatch: '#3d2622',
@@ -85,13 +153,57 @@ export const WALL_MATERIALS = {
     opacity: 1,
     texKind: 'plaster',
   },
+  sage_green: {
+    id: 'sage_green',
+    label: 'Sage Botanical',
+    category: 'Aksen',
+    color: '#7b9485',
+    hoverColor: '#8ea898',
+    swatch: '#7b9485',
+    roughness: 0.74,
+    metalness: 0.02,
+    opacity: 1,
+    texKind: 'plaster',
+  },
+  nordic_navy: {
+    id: 'nordic_navy',
+    label: 'Nordic Navy',
+    category: 'Aksen',
+    color: '#233754',
+    hoverColor: '#2e466a',
+    swatch: '#233754',
+    roughness: 0.65,
+    metalness: 0.06,
+    opacity: 1,
+    texKind: 'plaster',
+  },
+  glass_frosted: {
+    id: 'glass_frosted',
+    label: 'Glass Partition',
+    category: 'Kaca',
+    color: '#cbd5e1',
+    hoverColor: '#e2e8f0',
+    swatch: '#94a3b8',
+    roughness: 0.08,
+    metalness: 0.22,
+    opacity: 0.26,
+    texKind: 'none',
+  },
 };
 
 export const FLOOR_MATERIALS = {
-  warm_oak: { id: 'warm_oak', label: 'Parket Kayu Oak', color: '#cea87b', lineColor: '#8d6438', roughness: 0.52, kind: 'wood' },
-  light_birch: { id: 'light_birch', label: 'Kayu Birch Terang', color: '#e2ceb2', lineColor: '#b59974', roughness: 0.5, kind: 'wood' },
-  marble_cream: { id: 'marble_cream', label: 'Marmer Krem', color: '#eeeae2', lineColor: '#cfc9be', roughness: 0.34, kind: 'tile' },
-  slate_tile: { id: 'slate_tile', label: 'Granit Abu Muda', color: '#cfd4dc', lineColor: '#9aa3b2', roughness: 0.44, kind: 'tile' },
+  warm_oak: { id: 'warm_oak', label: 'Parket Kayu Oak', category: 'Kayu', color: '#cea87b', lineColor: '#8d6438', roughness: 0.52, kind: 'wood' },
+  light_birch: { id: 'light_birch', label: 'Kayu Birch Terang', category: 'Kayu', color: '#e2ceb2', lineColor: '#b59974', roughness: 0.5, kind: 'wood' },
+  honey_teak: { id: 'honey_teak', label: 'Kayu Jati Madu', category: 'Kayu', color: '#b97f4c', lineColor: '#7a4b24', roughness: 0.48, kind: 'wood' },
+  dark_walnut: { id: 'dark_walnut', label: 'Walnut Gelap', category: 'Kayu', color: '#5d4031', lineColor: '#3a2419', roughness: 0.5, kind: 'wood' },
+  smoked_ash: { id: 'smoked_ash', label: 'Ash Abu Asap', category: 'Kayu', color: '#9c9286', lineColor: '#6d655c', roughness: 0.54, kind: 'wood' },
+  marble_cream: { id: 'marble_cream', label: 'Marmer Krem', category: 'Batu & Keramik', color: '#eeeae2', lineColor: '#cfc9be', roughness: 0.34, kind: 'tile' },
+  carrara_white: { id: 'carrara_white', label: 'Marmer Carrara', category: 'Batu & Keramik', color: '#f4f6f8', lineColor: '#d0d7e2', roughness: 0.28, kind: 'tile' },
+  slate_tile: { id: 'slate_tile', label: 'Granit Abu Muda', category: 'Batu & Keramik', color: '#cfd4dc', lineColor: '#9aa3b2', roughness: 0.44, kind: 'tile' },
+  dark_granite: { id: 'dark_granite', label: 'Granit Nero', category: 'Batu & Keramik', color: '#2f3542', lineColor: '#1e222b', roughness: 0.38, kind: 'tile' },
+  terracotta_tile: { id: 'terracotta_tile', label: 'Keramik Terakota', category: 'Batu & Keramik', color: '#b86b52', lineColor: '#8a4a36', roughness: 0.58, kind: 'tile' },
+  polished_concrete: { id: 'polished_concrete', label: 'Beton Ekspos', category: 'Industrial', color: '#9aa1ab', lineColor: '#78808c', roughness: 0.62, kind: 'tile' },
+  epoxy_lab: { id: 'epoxy_lab', label: 'Epoxy Lab / Server', category: 'Industrial', color: '#dce6f2', lineColor: '#b5c7dc', roughness: 0.24, kind: 'tile' },
 };
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -311,6 +423,17 @@ function getProceduralWoodGrainTextures() {
   return _woodGrainCache;
 }
 
+function hexToRgbTuple(hex, fallback = [204, 166, 122]) {
+  if (typeof hex !== 'string') return fallback;
+  const clean = hex.replace('#', '').trim();
+  if (clean.length !== 6) return fallback;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return fallback;
+  return [r, g, b];
+}
+
 function getProceduralFloorTextures(presetId = 'warm_oak') {
   if (typeof document === 'undefined') return null;
   if (_floorTexCache[presetId]) return _floorTexCache[presetId];
@@ -328,21 +451,31 @@ function getProceduralFloorTextures(presetId = 'warm_oak') {
   const rCtx = roughCanvas.getContext('2d');
   if (!cCtx || !bCtx || !rCtx) return null;
 
+  const seedHash = String(presetId).split('').reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) % 99991), 1337);
+  const baseRgb = hexToRgbTuple(mat.color, mat.kind === 'tile' ? [202, 208, 217] : [204, 166, 122]);
+  const isDarkBase = (baseRgb[0] * 0.299 + baseRgb[1] * 0.587 + baseRgb[2] * 0.114) < 110;
+
   if (mat.kind === 'tile') {
-    const isCream = presetId === 'marble_cream';
-    const baseRgb = isCream ? [240, 236, 228] : [202, 208, 217];
-    const rand = makePrng(isCream ? 5113 : 6221);
-    const nCloud = createTileableNoiseGrid(18, rand);
+    const isMarble = presetId === 'marble_cream' || presetId === 'carrara_white';
+    const isConcrete = presetId === 'polished_concrete';
+    const isEpoxy = presetId === 'epoxy_lab';
+    const isTerracotta = presetId === 'terracotta_tile';
+    const rand = makePrng(5113 + seedHash);
+    const nCloud = createTileableNoiseGrid(isConcrete ? 12 : 18, rand);
     const nDetail = createTileableNoiseGrid(64, rand);
 
     const cImg = cCtx.createImageData(size, size);
     const bImg = bCtx.createImageData(size, size);
     const rImg = rCtx.createImageData(size, size);
 
-    const tiles = 4;
+    const tiles = isTerracotta ? 6 : isConcrete ? 2 : 4;
     const step = size / tiles;
     const tileDelta = [];
-    for (let i = 0; i < tiles * tiles; i++) tileDelta.push((rand() - 0.5) * 9);
+    for (let i = 0; i < tiles * tiles; i++) {
+      tileDelta.push((rand() - 0.5) * (isEpoxy ? 3 : isTerracotta ? 16 : 9));
+    }
+
+    const baseRoughByte = Math.round(Math.max(40, Math.min(220, (mat.roughness ?? 0.42) * 235)));
 
     // Pixel-level mineral mottling + soft stone micro-relief + specular polish variation
     for (let y = 0; y < size; y++) {
@@ -358,21 +491,21 @@ function getProceduralFloorTextures(presetId = 'warm_oak') {
         const det = nDetail(u, v);
         // Organic diagonal marble vein band using domain-warped sine ridge
         const veinWave = Math.sin((u * 3.2 + v * 2.1 + cloud * 1.45 + det * 0.25) * Math.PI * 2);
-        const veinMask = Math.pow(Math.max(0, 1 - Math.abs(veinWave) * 4.5), 2.4);
+        const veinMask = (isEpoxy || isTerracotta) ? 0 : Math.pow(Math.max(0, 1 - Math.abs(veinWave) * 4.5), 2.4);
 
-        const mottle = (cloud - 0.5) * 14 + (det - 0.5) * 6;
-        const veinDark = isCream ? veinMask * 38 : veinMask * 44;
+        const mottleScale = isEpoxy ? 4 : isConcrete ? 22 : isTerracotta ? 18 : 14;
+        const mottle = (cloud - 0.5) * mottleScale + (det - 0.5) * (isEpoxy ? 2 : 6);
+        const veinShift = isDarkBase ? veinMask * 26 : -veinMask * (isMarble ? 34 : 28);
 
-        cImg.data[idx] = Math.max(0, Math.min(255, Math.round(baseRgb[0] + td + mottle - veinDark)));
-        cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(baseRgb[1] + td + mottle - veinDark * (isCream ? 1.04 : 0.98))));
-        cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(baseRgb[2] + td + mottle - veinDark * (isCream ? 1.12 : 0.92))));
+        cImg.data[idx] = Math.max(0, Math.min(255, Math.round(baseRgb[0] + td + mottle + veinShift)));
+        cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(baseRgb[1] + td + mottle + veinShift)));
+        cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(baseRgb[2] + td + mottle + veinShift)));
         cImg.data[idx + 3] = 255;
 
-        const bv = Math.max(0, Math.min(255, Math.round(176 + (det - 0.5) * 16 - veinMask * 14)));
+        const bv = Math.max(0, Math.min(255, Math.round(176 + (det - 0.5) * (isEpoxy ? 4 : 18) - veinMask * 14)));
         bImg.data[idx] = bv; bImg.data[idx + 1] = bv; bImg.data[idx + 2] = bv; bImg.data[idx + 3] = 255;
 
-        const baseRough = isCream ? 74 : 104;
-        const rv = Math.max(0, Math.min(255, Math.round(baseRough + (1 - cloud) * 20 + veinMask * 36)));
+        const rv = Math.max(0, Math.min(255, Math.round(baseRoughByte + (1 - cloud) * (isEpoxy ? 8 : 22) + veinMask * 28)));
         rImg.data[idx] = rv; rImg.data[idx + 1] = rv; rImg.data[idx + 2] = rv; rImg.data[idx + 3] = 255;
       }
     }
@@ -381,33 +514,37 @@ function getProceduralFloorTextures(presetId = 'warm_oak') {
     bCtx.putImageData(bImg, 0, 0);
     rCtx.putImageData(rImg, 0, 0);
 
-    // Delicate branching secondary mineral veins per tile
-    for (let r = 0; r < tiles; r++) {
-      for (let c = 0; c < tiles; c++) {
-        const tx = c * step;
-        const ty = r * step;
-        cCtx.save();
-        cCtx.beginPath();
-        cCtx.rect(tx + 2, ty + 2, step - 4, step - 4);
-        cCtx.clip();
-        for (let v = 0; v < 4; v++) {
-          let vx = tx + rand() * step;
-          let vy = ty + rand() * step;
-          cCtx.strokeStyle = isCream
-            ? `rgba(168, 155, 138, ${0.12 + rand() * 0.14})`
-            : `rgba(98, 110, 126, ${0.14 + rand() * 0.14})`;
-          cCtx.lineWidth = 0.8 + rand() * 1.8;
+    // Delicate branching secondary mineral veins per tile (for marble, granite, concrete)
+    if (!isEpoxy && !isTerracotta) {
+      for (let r = 0; r < tiles; r++) {
+        for (let c = 0; c < tiles; c++) {
+          const tx = c * step;
+          const ty = r * step;
+          cCtx.save();
           cCtx.beginPath();
-          cCtx.moveTo(vx, vy);
-          for (let seg = 0; seg < 6; seg++) {
-            const nx = vx + (rand() - 0.35) * 65;
-            const ny = vy + (rand() - 0.35) * 65;
-            cCtx.quadraticCurveTo((vx + nx) * 0.5 + (rand() - 0.5) * 18, (vy + ny) * 0.5, nx, ny);
-            vx = nx; vy = ny;
+          cCtx.rect(tx + 2, ty + 2, step - 4, step - 4);
+          cCtx.clip();
+          for (let v = 0; v < 4; v++) {
+            let vx = tx + rand() * step;
+            let vy = ty + rand() * step;
+            cCtx.strokeStyle = isDarkBase
+              ? `rgba(210, 220, 235, ${0.09 + rand() * 0.11})`
+              : isMarble
+                ? `rgba(168, 155, 138, ${0.12 + rand() * 0.14})`
+                : `rgba(98, 110, 126, ${0.14 + rand() * 0.14})`;
+            cCtx.lineWidth = 0.8 + rand() * 1.8;
+            cCtx.beginPath();
+            cCtx.moveTo(vx, vy);
+            for (let seg = 0; seg < 6; seg++) {
+              const nx = vx + (rand() - 0.35) * 65;
+              const ny = vy + (rand() - 0.35) * 65;
+              cCtx.quadraticCurveTo((vx + nx) * 0.5 + (rand() - 0.5) * 18, (vy + ny) * 0.5, nx, ny);
+              vx = nx; vy = ny;
+            }
+            cCtx.stroke();
           }
-          cCtx.stroke();
+          cCtx.restore();
         }
-        cCtx.restore();
       }
     }
 
@@ -430,11 +567,8 @@ function getProceduralFloorTextures(presetId = 'warm_oak') {
       rCtx.beginPath(); rCtx.moveTo(0, p); rCtx.lineTo(size, p); rCtx.stroke();
     }
   } else {
-    // High-Res Seamless European Oak Hardwood Parquet (fBm Warped Grain + V-Groove AO + Satin Sheen)
-    const isBirch = presetId === 'light_birch';
-    const baseR = isBirch ? 225 : 204;
-    const baseG = isBirch ? 201 : 166;
-    const baseB = isBirch ? 168 : 122;
+    // High-Res Seamless Hardwood Parquet dynamically tinted to mat.color (Oak, Birch, Teak, Walnut, Ash)
+    const [baseR, baseG, baseB] = baseRgb;
 
     const cImg = cCtx.createImageData(size, size);
     const bImg = bCtx.createImageData(size, size);
@@ -446,7 +580,7 @@ function getProceduralFloorTextures(presetId = 'warm_oak') {
     const plankH = size / rows;
     const staggers = [0, 0.37, 0.72, 0.19, 0.54, 0.86, 0.28, 0.63];
 
-    const rand = makePrng(isBirch ? 4129 : 8821);
+    const rand = makePrng(4129 + seedHash);
     const nWarp = createTileableNoiseGrid(20, rand);
     const nFiber = createTileableNoiseGrid(96, rand);
 
@@ -558,6 +692,16 @@ function getProceduralFloorTextures(presetId = 'warm_oak') {
   return out;
 }
 
+function getWallDepthBias(wall) {
+  const key = String(wall?.id ?? wall?.name ?? '0');
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+  }
+  // Deterministic slot in [-8..+8] so intersecting/coplanar walls never Z-fight
+  return ((Math.abs(hash) % 17) - 8);
+}
+
 function getWallMatProps(wall, isSelected, hovered) {
   const isGlass = wall?.type === 'glass_wall' || wall?.materialPreset === 'glass_frosted';
   const presetKey = isGlass ? 'glass_frosted' : (wall?.materialPreset || 'matte_slate');
@@ -575,6 +719,7 @@ function getWallMatProps(wall, isSelected, hovered) {
     ? null
     : (woodTex ? (hasCustomWallColor ? woodTex.tintMap : woodTex.map) : (plasterTex?.map || null));
   const activeRoughMap = isGlass ? null : (woodTex?.roughnessMap || plasterTex?.roughnessMap || null);
+  const zBias = isSelected ? -10 : getWallDepthBias(wall);
 
   return {
     color: isSelected ? '#3b82f6' : (hovered ? hColor : baseColor),
@@ -587,6 +732,9 @@ function getWallMatProps(wall, isSelected, hovered) {
     transparent: isTransparent,
     opacity: baseOpacity,
     depthWrite: !isTransparent,
+    polygonOffset: true,
+    polygonOffsetFactor: zBias * 0.5,
+    polygonOffsetUnits: zBias * 2,
   };
 }
 
@@ -641,11 +789,17 @@ function useIsLightMode() {
 /* ─────────────────────────────────────────────────────────────────────────
    Third Person Avatar (Jelajah Mode)
 ───────────────────────────────────────────────────────────────────────── */
+/* Shared 60fps Explore-Mode Avatar position (zero React re-renders; drives proximity auto-opening doors) */
+const _exploreAvatarState = { active: false, x: 0.4, z: 1.35 };
+const _doorTmpWorldPos = new THREE.Vector3();
+
 function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
   const avatarRef = useRef();
   const pos = useRef([0.4, 0, 1.35]);
   const rot = useRef(Math.PI);
   const walkTime = useRef(0);
+  const desiredCamDist = useRef(4.8);
+  const currentCamDist = useRef(4.8);
   
   const legL = useRef();
   const legR = useRef();
@@ -670,14 +824,22 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
     window.addEventListener('keyup', handleKeyUp);
     
     if (orbitRef.current && isExploreMode) {
-      orbitRef.current.maxPolarAngle = Math.PI / 2 - 0.05;
-      orbitRef.current.minDistance = 2; 
+      orbitRef.current.maxPolarAngle = Math.PI / 2 - 0.12;
+      orbitRef.current.minDistance = 0.85;
       orbitRef.current.maxDistance = 8;
     }
+
+    const handleExploreWheel = (e) => {
+      if (!isExploreMode) return;
+      desiredCamDist.current = Math.max(1.8, Math.min(7.5, desiredCamDist.current + (e.deltaY > 0 ? 0.5 : -0.5)));
+    };
+    window.addEventListener('wheel', handleExploreWheel, { passive: true });
     
     return () => {
+      _exploreAvatarState.active = false;
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('wheel', handleExploreWheel);
       if (orbitRef.current) {
         orbitRef.current.minDistance = 2;
         orbitRef.current.maxDistance = 200;
@@ -902,13 +1064,169 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
     
     avatarRef.current.position.x = pos.current[0];
     avatarRef.current.position.z = pos.current[2];
+
+    // Broadcast live avatar coordinates for proximity auto-opening doors
+    _exploreAvatarState.active = Boolean(isExploreMode);
+    _exploreAvatarState.x = pos.current[0];
+    _exploreAvatarState.z = pos.current[2];
     
     if (orbitRef.current && isExploreMode) {
       const target = orbitRef.current.target;
-      target.x += (pos.current[0] - target.x) * 0.2;
-      target.z += (pos.current[2] - target.z) * 0.2;
-      target.y = 1.0;
+      const followAlpha = 1 - Math.exp(-12 * delta);
+      target.x += (pos.current[0] - target.x) * followAlpha;
+      target.z += (pos.current[2] - target.z) * followAlpha;
+      target.y += (1.35 - target.y) * followAlpha;
       orbitRef.current.update();
+
+      // ── Silky-Smooth Spring-Arm Camera Wall Collision (Binary-Refined, Zero Jitter) ──
+      const cam = state.camera;
+      const vx = cam.position.x - target.x;
+      const vy = cam.position.y - target.y;
+      const vz = cam.position.z - target.z;
+      const rawDist = Math.hypot(vx, vy, vz) || 0.001;
+      const dirX = vx / rawDist;
+      const dirY = vy / rawDist;
+      const dirZ = vz / rawDist;
+
+      let maxSafeDist = desiredCamDist.current;
+
+      if (walls && walls.length > 0) {
+        const camPad = 0.24;
+        const pointHitsWall = (px, py, pz) => {
+          for (const w of walls) {
+            if (!w || w.hidden || w.type === 'text_label' || w.type === 'furniture') continue;
+
+            const testOne = (item, cx, cy, cz, sx, sy, sz, rotY) => {
+              const t = item.type || 'wall';
+              if (item.hidden || t === 'text_label' || t === 'furniture') return false;
+              if (py < cy - sy / 2 - 0.1 || py > cy + sy / 2 + 0.1) return false;
+              const dx = px - cx;
+              const dz = pz - cz;
+              const cosR = Math.cos(rotY);
+              const sinR = Math.sin(rotY);
+              const lx = dx * cosR - dz * sinR;
+              const lz = dx * sinR + dz * cosR;
+
+              if (t === 'wall_l_shape' || t === 'corner_window') {
+                const legT = 0.1 * Math.max(sx, sz);
+                const hitN = Math.abs(lx) < sx / 2 + camPad && Math.abs(lz - (-0.5 + 0.045) * sz) < legT / 2 + camPad;
+                const hitW = Math.abs(lx - (-0.5 + 0.045) * sx) < legT / 2 + camPad && Math.abs(lz) < sz / 2 + camPad;
+                return hitN || hitW;
+              }
+              if (t === 'wall_u_shape') {
+                const legT = 0.1 * Math.max(sx, sz);
+                const hitB = Math.abs(lx) < sx / 2 + camPad && Math.abs(lz - (-0.5 + 0.045) * sz) < legT / 2 + camPad;
+                const hitL = Math.abs(lx - (-0.5 + 0.045) * sx) < legT / 2 + camPad && Math.abs(lz) < sz / 2 + camPad;
+                const hitR = Math.abs(lx - (0.5 - 0.045) * sx) < legT / 2 + camPad && Math.abs(lz) < sz / 2 + camPad;
+                return hitB || hitL || hitR;
+              }
+
+              const isPassable =
+                t === 'door_wall' ||
+                t === 'door_wall_left' ||
+                t === 'door_wall_right' ||
+                t === 'door_wall_double' ||
+                t === 'sliding_door' ||
+                t === 'square_opening' ||
+                t === 'arch_opening';
+
+              if (isPassable) {
+                if (Math.abs(lz) >= sz / 2 + camPad || Math.abs(lx) >= sx / 2 + camPad) return false;
+                let gapMin = 0, gapMax = 0;
+                if (t === 'door_wall_double') {
+                  const r = Math.min(4 / sx, 0.75);
+                  gapMin = (-r / 2) * sx; gapMax = (r / 2) * sx;
+                } else if (t === 'sliding_door') {
+                  const r = Math.min(3.4 / sx, 0.72);
+                  gapMin = (-r / 2) * sx; gapMax = (r / 2) * sx;
+                } else if (t === 'square_opening') {
+                  const r = Math.min(2.6 / sx, 0.62);
+                  gapMin = (-r / 2) * sx; gapMax = (r / 2) * sx;
+                } else if (t === 'arch_opening') {
+                  const r = Math.min(2.4 / sx, 0.56);
+                  gapMin = (-r / 2) * sx; gapMax = (r / 2) * sx;
+                } else {
+                  const dr = Math.min(2 / sx, 0.6);
+                  let cr = 0;
+                  if (t === 'door_wall_left') cr = -0.5 + dr / 2 + 0.05;
+                  if (t === 'door_wall_right') cr = 0.5 - dr / 2 - 0.05;
+                  gapMin = (cr - dr / 2) * sx; gapMax = (cr + dr / 2) * sx;
+                }
+                if (py > cy - sy / 2 + sy * 0.72) return true;
+                return !(lx >= gapMin + 0.15 && lx <= gapMax - 0.15);
+              }
+
+              return Math.abs(lx) < sx / 2 + camPad && Math.abs(lz) < sz / 2 + camPad;
+            };
+
+            if (w.type === 'custom_group' && Array.isArray(w.children)) {
+              const gx = w.position?.[0] || 0;
+              const gy = w.position?.[1] || 0;
+              const gz = w.position?.[2] || 0;
+              const gRot = w.rotation?.[1] || 0;
+              const cosG = Math.cos(gRot);
+              const sinG = Math.sin(gRot);
+              const gsx = w.scale?.[0] || 1;
+              const gsy = w.scale?.[1] || 1;
+              const gsz = w.scale?.[2] || 1;
+              for (const c of w.children) {
+                if (!c || c.hidden) continue;
+                const clx = (c.position?.[0] || 0) * gsx;
+                const cly = (c.position?.[1] || 0) * gsy;
+                const clz = (c.position?.[2] || 0) * gsz;
+                const cx = gx + clx * cosG + clz * sinG;
+                const cy = gy + cly;
+                const cz = gz - clx * sinG + clz * cosG;
+                if (testOne(c, cx, cy, cz, gsx * (c.scale?.[0] || 1), gsy * (c.scale?.[1] || 1), gsz * (c.scale?.[2] || 1), gRot + (c.rotation?.[1] || 0))) {
+                  return true;
+                }
+              }
+            } else {
+              if (testOne(w, w.position?.[0] || 0, w.position?.[1] || 2, w.position?.[2] || 0, w.scale?.[0] || 1, w.scale?.[1] || 4, w.scale?.[2] || 1, w.rotation?.[1] || 0)) {
+                return true;
+              }
+            }
+          }
+          return false;
+        };
+
+        // Coarse ray-march + 5-step binary refinement for sub-centimeter precision (eliminates stepping jitter)
+        const coarseStep = 0.25;
+        let hitHigh = null;
+        let hitLow = 0.55;
+        for (let d = 0.55; d <= desiredCamDist.current; d += coarseStep) {
+          if (pointHitsWall(target.x + dirX * d, target.y + dirY * d, target.z + dirZ * d)) {
+            hitHigh = d;
+            break;
+          }
+          hitLow = d;
+        }
+        if (hitHigh !== null) {
+          for (let i = 0; i < 5; i++) {
+            const mid = (hitLow + hitHigh) * 0.5;
+            if (pointHitsWall(target.x + dirX * mid, target.y + dirY * mid, target.z + dirZ * mid)) {
+              hitHigh = mid;
+            } else {
+              hitLow = mid;
+            }
+          }
+          maxSafeDist = Math.max(0.85, hitLow - 0.18);
+        }
+      }
+
+      // Frame-rate independent exponential smoothing (no overshoot, no OrbitControls fight)
+      const rate = maxSafeDist < currentCamDist.current ? 14 : 4.5;
+      const alpha = 1 - Math.exp(-rate * delta);
+      currentCamDist.current += (maxSafeDist - currentCamDist.current) * alpha;
+
+      if (Math.abs(currentCamDist.current - rawDist) > 0.002) {
+        cam.position.set(
+          target.x + dirX * currentCamDist.current,
+          target.y + dirY * currentCamDist.current,
+          target.z + dirZ * currentCamDist.current
+        );
+      }
+      cam.lookAt(target);
     }
   });
 
@@ -2019,16 +2337,32 @@ const WallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing = f
       </RoundedBox>
       {/* Crisp architectural cutaway wall-top cap */}
       {!isGlass && !isCapturing && (
-        <mesh position={[0, 0.502, 0]} receiveShadow>
+        <mesh position={[0, 0.502 + getWallDepthBias(wall) * 0.00025, 0]} receiveShadow>
           <boxGeometry args={[1.003, 0.018, 1.015]} />
-          <meshStandardMaterial ref={capMatRef} color={capColor} roughness={0.42} transparent={!isOpaque} opacity={matProps.opacity} />
+          <meshStandardMaterial
+            ref={capMatRef}
+            color={capColor}
+            roughness={0.42}
+            transparent={!isOpaque}
+            opacity={matProps.opacity}
+            polygonOffset
+            polygonOffsetFactor={matProps.polygonOffsetFactor}
+            polygonOffsetUnits={matProps.polygonOffsetUnits}
+          />
         </mesh>
       )}
       {/* Subtle architectural baseboard skirting along floor */}
       {!isGlass && !isCapturing && isOpaque && (
-        <mesh position={[0, -0.478, 0]} receiveShadow>
+        <mesh position={[0, -0.478 + getWallDepthBias(wall) * 0.00015, 0]} receiveShadow>
           <boxGeometry args={[1.002, 0.042, 1.06]} />
-          <meshStandardMaterial color="#f8fafc" roughness={0.48} metalness={0.02} />
+          <meshStandardMaterial
+            color="#f8fafc"
+            roughness={0.48}
+            metalness={0.02}
+            polygonOffset
+            polygonOffsetFactor={matProps.polygonOffsetFactor}
+            polygonOffsetUnits={matProps.polygonOffsetUnits}
+          />
         </mesh>
       )}
     </group>
@@ -2500,6 +2834,67 @@ const CustomGroupBlock = React.forwardRef(({ wall, isSelected, onClick, selected
     }
   };
 
+  // Per-group custom floor bounds & procedural PBR texture (when user sets floorColor / floorPreset on a group)
+  const groupFloorBounds = React.useMemo(() => {
+    if ((!wall.floorColor && !wall.floorPreset) || !Array.isArray(wall.children) || wall.children.length === 0) {
+      return null;
+    }
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    wall.children.forEach((c) => {
+      if (!c || c.hidden || c.type === 'text_label' || c.type === 'furniture') return;
+      const cx = c.position?.[0] || 0;
+      const cz = c.position?.[2] || 0;
+      const sx = c.scale?.[0] || 1;
+      const sz = c.scale?.[2] || 0.35;
+      const rot = c.rotation?.[1] || 0;
+      const cosR = Math.abs(Math.cos(rot));
+      const sinR = Math.abs(Math.sin(rot));
+      const hx = (sx * cosR + sz * sinR) / 2;
+      const hz = (sx * sinR + sz * cosR) / 2;
+      minX = Math.min(minX, cx - hx);
+      maxX = Math.max(maxX, cx + hx);
+      minZ = Math.min(minZ, cz - hz);
+      maxZ = Math.max(maxZ, cz + hz);
+    });
+    if (!Number.isFinite(minX)) return null;
+    const width = Math.max(0.5, maxX - minX - 0.08);
+    const depth = Math.max(0.5, maxZ - minZ - 0.08);
+    return { cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, width, depth };
+  }, [wall.floorColor, wall.floorPreset, wall.children]);
+
+  const groupFloorMaps = React.useMemo(() => {
+    if (!groupFloorBounds || !wall.floorPreset || wall.floorColor) return null;
+    const baseMaps = getProceduralFloorTextures(wall.floorPreset);
+    if (!baseMaps?.map) return null;
+    const rx = Math.max(1, groupFloorBounds.width / 3.4);
+    const rz = Math.max(1, groupFloorBounds.depth / 3.4);
+    const cloneCfg = (tex) => {
+      if (!tex) return null;
+      const c = tex.clone();
+      c.wrapS = THREE.RepeatWrapping;
+      c.wrapT = THREE.RepeatWrapping;
+      c.repeat.set(rx, rz);
+      c.needsUpdate = true;
+      return c;
+    };
+    return {
+      map: cloneCfg(baseMaps.map),
+      bumpMap: cloneCfg(baseMaps.bumpMap),
+      roughnessMap: cloneCfg(baseMaps.roughnessMap),
+    };
+  }, [wall.floorPreset, wall.floorColor, groupFloorBounds?.width, groupFloorBounds?.depth]);
+
+  useEffect(() => {
+    return () => {
+      if (groupFloorMaps?.map) groupFloorMaps.map.dispose();
+      if (groupFloorMaps?.bumpMap) groupFloorMaps.bumpMap.dispose();
+      if (groupFloorMaps?.roughnessMap) groupFloorMaps.roughnessMap.dispose();
+    };
+  }, [groupFloorMaps]);
+
+  const groupFloorLocalY = (0.068 - (wall.position?.[1] || 0)) / (wall.scale?.[1] || 1);
+  const groupFloorMat = wall.floorPreset ? FLOOR_MATERIALS[wall.floorPreset] : null;
+
   return (
     <group 
       ref={ref}
@@ -2513,6 +2908,33 @@ const CustomGroupBlock = React.forwardRef(({ wall, isSelected, onClick, selected
       onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
       onPointerOut={() => setHovered(false)}
     >
+      {/* Per-Group Custom Colored / Textured Floor Area */}
+      {groupFloorBounds && !isCapturing && (
+        <mesh
+          position={[groupFloorBounds.cx, groupFloorLocalY, groupFloorBounds.cz]}
+          receiveShadow
+          onClick={(e) => {
+            e.stopPropagation();
+            if (editMode) onClick && onClick();
+          }}
+        >
+          <boxGeometry args={[groupFloorBounds.width, 0.022 / (wall.scale?.[1] || 1), groupFloorBounds.depth]} />
+          <meshStandardMaterial
+            key={`${wall.floorPreset || 'custom'}-${wall.floorColor || ''}-${Boolean(groupFloorMaps)}`}
+            map={groupFloorMaps?.map || null}
+            bumpMap={groupFloorMaps?.bumpMap || null}
+            bumpScale={groupFloorMaps ? 0.016 : 0}
+            roughnessMap={groupFloorMaps?.roughnessMap || null}
+            color={wall.floorColor || (groupFloorMaps ? '#ffffff' : (groupFloorMat?.color || '#cea87b'))}
+            roughness={groupFloorMaps ? 1 : (groupFloorMat?.roughness ?? 0.52)}
+            metalness={0.04}
+            polygonOffset
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-4}
+          />
+        </mesh>
+      )}
+
       {wall.children.map((child, idx) => {
         const isChildSelected = selectedObj?.id === child.id || selectedForGroup.includes(child.id);
         // Skip hidden children and selected child (selected is rendered by ChildInGroupTransform)
@@ -3607,6 +4029,108 @@ function DoorLeaf3D({ position = [0, 0, 0], leafW, leafH, wallW = 1, doorStyle =
 /* ─────────────────────────────────────────────────────────────────────────
    Door, Window & Architectural Structure 3D Block
 ───────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+   Proximity Auto-Opening Swing Door Pivot (World-Space True 1:1 Rotation)
+   Swings smoothly open (~86°) when Explore-Mode Avatar approaches within 2.6m
+───────────────────────────────────────────────────────────────────────── */
+function AutoDoorPivot({
+  hingeX = 0,
+  leafOffsetX = 0,
+  wallW = 1,
+  wallD = 0.35,
+  swingDir = 1,
+  children,
+}) {
+  const pivotRef = useRef();
+  const angleRef = useRef(0);
+
+  useFrame((_, rawDelta) => {
+    if (!pivotRef.current) return;
+    const delta = Math.min(rawDelta, 0.05);
+    let targetAngle = 0;
+
+    if (_exploreAvatarState.active) {
+      pivotRef.current.getWorldPosition(_doorTmpWorldPos);
+      const dist = Math.hypot(
+        _exploreAvatarState.x - _doorTmpWorldPos.x,
+        _exploreAvatarState.z - _doorTmpWorldPos.z
+      );
+      if (dist < 2.65) {
+        targetAngle = swingDir * (Math.PI * 0.47);
+      }
+    }
+
+    angleRef.current += (targetAngle - angleRef.current) * Math.min(1, delta * 8.5);
+    pivotRef.current.rotation.y = angleRef.current;
+  });
+
+  const safeW = Math.max(0.05, wallW);
+  const safeD = Math.max(0.05, wallD);
+
+  return (
+    <group position={[hingeX, 0, 0]} scale={[1 / safeW, 1, 1 / safeD]}>
+      <group ref={pivotRef}>
+        <group position={[leafOffsetX * safeW, 0, 0]} scale={[safeW, 1, safeD]}>
+          {children}
+        </group>
+      </group>
+    </group>
+  );
+}
+
+/* Proximity Auto-Opening Sliding Door Leaves */
+function AutoSlidingDoorLeaves({ openW, panelW, panelH, lintelH, wallW, winFrameColor, isCapturing, finalOpacity }) {
+  const leftRef = useRef();
+  const rightRef = useRef();
+  const slideRef = useRef(0);
+
+  useFrame((_, rawDelta) => {
+    if (!leftRef.current || !rightRef.current) return;
+    const delta = Math.min(rawDelta, 0.05);
+    let targetSlide = 0;
+
+    if (_exploreAvatarState.active && !isCapturing) {
+      leftRef.current.getWorldPosition(_doorTmpWorldPos);
+      const dist = Math.hypot(
+        _exploreAvatarState.x - _doorTmpWorldPos.x,
+        _exploreAvatarState.z - _doorTmpWorldPos.z
+      );
+      if (dist < 2.8) {
+        targetSlide = openW * 0.34;
+      }
+    }
+
+    slideRef.current += (targetSlide - slideRef.current) * Math.min(1, delta * 8);
+    leftRef.current.position.x = -openW * 0.22 - slideRef.current;
+    rightRef.current.position.x = openW * 0.22 + slideRef.current;
+  });
+
+  return (
+    <>
+      <group ref={leftRef} position={[-openW * 0.22, -lintelH / 2, 0.14]}>
+        <mesh>
+          <boxGeometry args={[panelW, panelH, 0.1]} />
+          <meshStandardMaterial color={isCapturing ? '#0284c7' : '#cbd5e1'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
+        </mesh>
+        <mesh position={[panelW / 2, 0, 0]} castShadow>
+          <boxGeometry args={[Math.max(0.008, 0.05 / wallW), panelH, 0.22]} />
+          <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+        </mesh>
+      </group>
+      <group ref={rightRef} position={[openW * 0.22, -lintelH / 2, -0.14]}>
+        <mesh>
+          <boxGeometry args={[panelW, panelH, 0.1]} />
+          <meshStandardMaterial color={isCapturing ? '#0284c7' : '#cbd5e1'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
+        </mesh>
+        <mesh position={[-panelW / 2, 0, 0]} castShadow>
+          <boxGeometry args={[Math.max(0.008, 0.05 / wallW), panelH, 0.22]} />
+          <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing }, ref) => {
   const [hovered, setHovered] = useState(false);
   const localGroupRef = useRef();
@@ -3830,24 +4354,17 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
               </mesh>
             </>
           )}
-          {/* Left sliding glass leaf + vertical stiles */}
-          <mesh position={[-openW * 0.22, -lintelH / 2, 0.14]}>
-            <boxGeometry args={[panelW, panelH, 0.1]} />
-            <meshStandardMaterial color={isCapturing ? '#0284c7' : '#cbd5e1'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
-          </mesh>
-          <mesh position={[-openW * 0.22 + panelW / 2, -lintelH / 2, 0.14]} castShadow>
-            <boxGeometry args={[Math.max(0.008, 0.05 / wallW), panelH, 0.22]} />
-            <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
-          </mesh>
-          {/* Right sliding glass leaf + vertical stile */}
-          <mesh position={[openW * 0.22, -lintelH / 2, -0.14]}>
-            <boxGeometry args={[panelW, panelH, 0.1]} />
-            <meshStandardMaterial color={isCapturing ? '#0284c7' : '#cbd5e1'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
-          </mesh>
-          <mesh position={[openW * 0.22 - panelW / 2, -lintelH / 2, -0.14]} castShadow>
-            <boxGeometry args={[Math.max(0.008, 0.05 / wallW), panelH, 0.22]} />
-            <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
-          </mesh>
+          {/* Auto-Opening Sliding Glass Leaves */}
+          <AutoSlidingDoorLeaves
+            openW={openW}
+            panelW={panelW}
+            panelH={panelH}
+            lintelH={lintelH}
+            wallW={wallW}
+            winFrameColor={winFrameColor}
+            isCapturing={isCapturing}
+            finalOpacity={finalOpacity}
+          />
         </>
       </group>
     );
@@ -4393,28 +4910,44 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
                 <boxGeometry args={[doubleDoorLocalW + jambW * 0.6, 0.03, 1.08]} />
                 <meshStandardMaterial color={casingColor} roughness={0.45} />
               </mesh>
-              <DoorLeaf3D
-                position={[-leafW / 2 - 0.001, 0, 0]}
-                leafW={leafW}
-                leafH={doorH - 0.02}
+              <AutoDoorPivot
+                hingeX={-leafW - 0.001}
+                leafOffsetX={leafW / 2}
                 wallW={wallW}
-                doorStyle={dStyle}
-                doorColor={wall.doorColor}
-                frameColor={wall.frameColor}
-                handleSide={1}
-                finalOpacity={finalOpacity}
-              />
-              <DoorLeaf3D
-                position={[leafW / 2 + 0.001, 0, 0]}
-                leafW={leafW}
-                leafH={doorH - 0.02}
+                wallD={wall.scale?.[2] || 0.35}
+                swingDir={1}
+              >
+                <DoorLeaf3D
+                  position={[0, 0, 0]}
+                  leafW={leafW}
+                  leafH={doorH - 0.02}
+                  wallW={wallW}
+                  doorStyle={dStyle}
+                  doorColor={wall.doorColor}
+                  frameColor={wall.frameColor}
+                  handleSide={1}
+                  finalOpacity={finalOpacity}
+                />
+              </AutoDoorPivot>
+              <AutoDoorPivot
+                hingeX={leafW + 0.001}
+                leafOffsetX={-leafW / 2}
                 wallW={wallW}
-                doorStyle={dStyle}
-                doorColor={wall.doorColor}
-                frameColor={wall.frameColor}
-                handleSide={-1}
-                finalOpacity={finalOpacity}
-              />
+                wallD={wall.scale?.[2] || 0.35}
+                swingDir={-1}
+              >
+                <DoorLeaf3D
+                  position={[0, 0, 0]}
+                  leafW={leafW}
+                  leafH={doorH - 0.02}
+                  wallW={wallW}
+                  doorStyle={dStyle}
+                  doorColor={wall.doorColor}
+                  frameColor={wall.frameColor}
+                  handleSide={-1}
+                  finalOpacity={finalOpacity}
+                />
+              </AutoDoorPivot>
             </group>
           );
         })()}
@@ -4529,17 +5062,25 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
               <boxGeometry args={[doorLocalW + jambW * 0.5, 0.03, 1.08]} />
               <meshStandardMaterial color={casingColor} roughness={0.45} />
             </mesh>
-            <DoorLeaf3D
-              position={[0, 0, 0]}
-              leafW={leafW}
-              leafH={doorH - 0.02}
+            <AutoDoorPivot
+              hingeX={wall.type === 'door_wall_right' ? leafW / 2 : -leafW / 2}
+              leafOffsetX={wall.type === 'door_wall_right' ? -leafW / 2 : leafW / 2}
               wallW={wallW}
-              doorStyle={dStyle}
-              doorColor={wall.doorColor}
-              frameColor={wall.frameColor}
-              handleSide={wall.type === 'door_wall_right' ? -1 : 1}
-              finalOpacity={finalOpacity}
-            />
+              wallD={wall.scale?.[2] || 0.35}
+              swingDir={wall.type === 'door_wall_right' ? -1 : 1}
+            >
+              <DoorLeaf3D
+                position={[0, 0, 0]}
+                leafW={leafW}
+                leafH={doorH - 0.02}
+                wallW={wallW}
+                doorStyle={dStyle}
+                doorColor={wall.doorColor}
+                frameColor={wall.frameColor}
+                handleSide={wall.type === 'door_wall_right' ? -1 : 1}
+                finalOpacity={finalOpacity}
+              />
+            </AutoDoorPivot>
           </group>
         );
       })()}
@@ -7050,9 +7591,33 @@ export default function FloorPlan({
     const itemsToGroup = [];
     walls.forEach(w => {
       if (selectedForGroup.includes(w.id)) {
-        itemsToGroup.push({ ...w, worldPos: w.position });
-      }
-      if (w.type === 'custom_group' && w.children) {
+        if (w.type === 'custom_group' && Array.isArray(w.children)) {
+          // Flatten existing group children into world coordinates when merging groups
+          const gRot = w.rotation?.[1] || 0;
+          const cosG = Math.cos(gRot);
+          const sinG = Math.sin(gRot);
+          const gsx = w.scale?.[0] || 1;
+          const gsy = w.scale?.[1] || 1;
+          const gsz = w.scale?.[2] || 1;
+          w.children.forEach(c => {
+            const lx = (c.position?.[0] || 0) * gsx;
+            const ly = (c.position?.[1] || 0) * gsy;
+            const lz = (c.position?.[2] || 0) * gsz;
+            itemsToGroup.push({
+              ...c,
+              scale: [gsx * (c.scale?.[0] || 1), gsy * (c.scale?.[1] || 1), gsz * (c.scale?.[2] || 1)],
+              rotation: [c.rotation?.[0] || 0, gRot + (c.rotation?.[1] || 0), c.rotation?.[2] || 0],
+              worldPos: [
+                (w.position?.[0] || 0) + lx * cosG + lz * sinG,
+                (w.position?.[1] || 0) + ly,
+                (w.position?.[2] || 0) - lx * sinG + lz * cosG,
+              ],
+            });
+          });
+        } else {
+          itemsToGroup.push({ ...w, worldPos: w.position });
+        }
+      } else if (w.type === 'custom_group' && w.children) {
         w.children.forEach(c => {
           if (selectedForGroup.includes(c.id)) {
             itemsToGroup.push({
@@ -7221,138 +7786,59 @@ export default function FloorPlan({
     }
   };
 
+  const [exporting2D, setExporting2D] = useState(false);
+  const [showTutorialTour, setShowTutorialTour] = useState(false);
+  const arch2DRef = useRef(null);
+
   const handleDownloadImage = () => {
-    if (!orbitRef.current) return;
-    setIsCapturing(true);
-    const cam = orbitRef.current.object;
-    const oc = orbitRef.current;
-    
-    const currentPos = cam.position.clone();
-    const currentTarget = oc.target.clone();
-    const currentFov = cam.fov;
-    const oldMaxDist = oc.maxDistance;
-    const oldMinPolar = oc.minPolarAngle;
-    const oldMaxPolar = oc.maxPolarAngle;
-    const oldFar = cam.far;
+    const safeName = `denah_2d_${String(roomName || roomId || 'ruangan')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '') || 'ruangan'}.png`;
 
-    let minX = -10, maxX = 10, minZ = -10, maxZ = 10;
-    const checkObj = (obj, parentX = 0, parentZ = 0) => {
-      const x = parentX + (obj.position?.[0] || 0);
-      const z = parentZ + (obj.position?.[2] || 0);
-      const rotY = obj.rotation?.[1] || 0;
-      let sx = (obj.scale?.[0] || 1) / 2;
-      let sz = (obj.scale?.[2] || 1) / 2;
-      if (Math.abs(rotY) > 0.1 && Math.abs(rotY) < 3) {
-        const temp = sx; sx = sz; sz = temp;
-      }
-      if (x - sx < minX) minX = x - sx;
-      if (x + sx > maxX) maxX = x + sx;
-      if (z - sz < minZ) minZ = z - sz;
-      if (z + sz > maxZ) maxZ = z + sz;
-    };
-
-    if (walls && walls.length > 0) {
-      walls.forEach(w => {
-        if (w.type === 'custom_group' && w.children) {
-          w.children.forEach(c => checkObj(c, w.position[0], w.position[2]));
-        } else {
-          checkObj(w);
-        }
-      });
-    }
-
-    const canvas = containerRef.current.querySelector('canvas');
-    const aspect = canvas ? canvas.clientWidth / canvas.clientHeight : 1;
-    const width = maxX - minX + 15; 
-    const depth = maxZ - minZ + 15; 
-    const maxDim = Math.max(depth, width / aspect);
-    const targetFov = 3;
-    const dist = (maxDim / 2) / Math.tan((targetFov / 2) * (Math.PI / 180));
-    const centerX = (minX + maxX) / 2;
-    const centerZ = (minZ + maxZ) / 2;
-
-    oc.maxDistance = Infinity;
-    oc.minPolarAngle = 0;
-    oc.maxPolarAngle = Math.PI;
-
-    cam.fov = targetFov;
-    cam.far = Math.max(cam.far, dist + 2000); 
-    cam.position.set(centerX, dist, centerZ);
-    cam.updateProjectionMatrix();
-    oc.target.set(centerX, 0, centerZ);
-    oc.update();
-
-    Swal.fire({
-      target: containerRef.current || document.body,
-      title: 'Menyimpan Denah...',
-      text: 'Mohon tunggu sebentar',
-      timer: 700,
-      timerProgressBar: true,
-      showConfirmButton: false,
-      allowOutsideClick: false,
-      didOpen: () => {
-        Swal.showLoading();
-      },
-    }).then(() => {
-      const restoreCamera = () => {
-        oc.maxDistance = oldMaxDist;
-        oc.minPolarAngle = oldMinPolar;
-        oc.maxPolarAngle = oldMaxPolar;
-        cam.fov = currentFov;
-        cam.far = oldFar;
-        cam.position.copy(currentPos);
-        cam.updateProjectionMatrix();
-        oc.target.copy(currentTarget);
-        oc.update();
-        setIsCapturing(false);
-      };
-
-      const triggerDownload = (href, revokeAfter = false) => {
-        const link = document.createElement('a');
-        link.download = `denah_${roomId || 'ruangan'}.png`;
-        link.href = href;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        if (revokeAfter) {
-          setTimeout(() => URL.revokeObjectURL(href), 1500);
-        }
-      };
-
-      if (!canvas) {
-        restoreCamera();
+    const runExport = () => {
+      if (!arch2DRef.current?.exportPng) {
+        setExporting2D(false);
         return;
       }
-
-      requestAnimationFrame(() => {
-        try {
-          if (typeof canvas.toBlob === 'function') {
-            canvas.toBlob((blob) => {
-              if (blob) {
-                const url = URL.createObjectURL(blob);
-                triggerDownload(url, true);
-              } else {
-                triggerDownload(canvas.toDataURL('image/png'), false);
-              }
-              restoreCamera();
-            }, 'image/png');
-          } else {
-            triggerDownload(canvas.toDataURL('image/png'), false);
-            restoreCamera();
-          }
-        } catch (err) {
-          console.error('Gagal export gambar denah:', err);
-          restoreCamera();
+      arch2DRef.current
+        .exportPng(safeName)
+        .then(() => {
+          setExporting2D(false);
+          Swal.fire({
+            target: containerRef.current || document.body,
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Denah 2D berhasil diunduh (PNG)',
+            showConfirmButton: false,
+            timer: 2000,
+            background: '#0f172a',
+            color: '#f1f5f9',
+          });
+        })
+        .catch((err) => {
+          console.error('Gagal export denah 2D:', err);
+          setExporting2D(false);
           Swal.fire({
             target: containerRef.current || document.body,
             icon: 'error',
             title: 'Gagal Export Gambar',
-            text: 'Terjadi kendala saat mengambil tangkapan layar kanvas 3D.',
+            text: 'Terjadi kendala saat mengunduh gambar denah 2D.',
           });
-        }
+        });
+    };
+
+    if (cameraViewMode === 'top2d' && !isExploreMode && arch2DRef.current) {
+      runExport();
+    } else {
+      setExporting2D(true);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          runExport();
+        });
       });
-    });
+    }
   };
 
   const handleExportJSON = () => {
@@ -7995,161 +8481,51 @@ export default function FloorPlan({
             </div>
           )}
 
-          {/* ── 1. TOP-LEFT FLOATING WHITE ISLANDS (HomeByMe Signature Top Bar) ── */}
+          {/* ── 1. TOP FLOATING UNIFIED WORKSPACE BAR ── */}
           {(isStudioEditor || isFullscreen) && !isSidebarPreview && (
-            <div className="absolute top-4 left-4 right-4 z-30 flex items-center justify-between gap-2 pointer-events-none">
-              {/* Left Cluster: Amber Home + Project Pill + First Floor Pill + Save + Undo/Redo + Help */}
+            <div className="absolute top-3.5 left-3.5 right-3.5 z-30 flex items-center justify-between gap-2 pointer-events-none">
+              {/* Left Cluster: Unified Glass Bar */}
               <div className="flex items-center gap-2 flex-wrap pointer-events-auto">
-                {/* Island 1: Warm Amber Home Button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onBackToList) onBackToList();
-                    else handleSwitchCameraView('orbit');
-                  }}
-                  className="w-10 h-10 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex items-center justify-center transition-colors cursor-pointer"
-                  title={onBackToList ? 'Kembali ke Daftar Ruangan' : 'Reset Kamera Ruangan'}
-                >
-                  <Home size={18} strokeWidth={2.2} />
-                </button>
+                {/* Primary Workspace Pill (Home + Room Selector) */}
+                <div className="h-11 px-1.5 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-[0_10px_28px_rgba(0,0,0,0.22)] flex items-center gap-1 text-slate-100 transition-colors">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onBackToList) onBackToList();
+                      else handleSwitchCameraView('orbit');
+                    }}
+                    className="w-8 h-8 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                    title={onBackToList ? 'Kembali ke Daftar Ruangan' : 'Reset Kamera Ruangan'}
+                  >
+                    <Home size={16} strokeWidth={2.1} />
+                  </button>
 
-                {/* Island 2: Project / Room Selector Pill */}
-                <div className="h-10 px-3.5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700/80 shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex items-center gap-2.5 text-slate-100 transition-colors">
-                  <Menu size={16} className="text-slate-400 shrink-0" />
-                  {Array.isArray(roomsList) && roomsList.length > 1 && onSelectRoom ? (
-                    <select
-                      value={roomId}
-                      onChange={(e) => onSelectRoom(e.target.value)}
-                      className="bg-transparent text-slate-100 font-semibold text-[13px] focus:outline-none cursor-pointer pr-1"
-                    >
-                      {roomsList.map((r) => (
-                        <option key={r.id} value={r.id} className="bg-slate-900 text-slate-100">
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="font-semibold text-[13px] text-slate-100 truncate max-w-[160px]">
-                      {cleanRoomTitle}
-                    </span>
-                  )}
+                  <div className="w-px h-5 bg-slate-700/70 mx-0.5" />
+
+                  <div className="relative flex items-center gap-2 pl-2 pr-2.5 h-8 rounded-xl hover:bg-slate-800/70 transition-colors">
+                    <span className="w-2 h-2 rounded-full bg-primary-500 shrink-0" />
+                    {Array.isArray(roomsList) && roomsList.length > 1 && onSelectRoom ? (
+                      <div className="relative flex items-center">
+                        <select
+                          value={roomId}
+                          onChange={(e) => onSelectRoom(e.target.value)}
+                          className="appearance-none bg-transparent text-slate-100 font-bold text-[13px] tracking-tight focus:outline-none cursor-pointer pr-5"
+                        >
+                          {roomsList.map((r) => (
+                            <option key={r.id} value={r.id} className="bg-slate-900 text-slate-100">
+                              {r.name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown size={13} className="text-slate-400 pointer-events-none -ml-4" />
+                      </div>
+                    ) : (
+                      <span className="font-bold text-[13px] tracking-tight text-slate-100 truncate max-w-[160px]">
+                        {cleanRoomTitle}
+                      </span>
+                    )}
+                  </div>
                 </div>
-
-                {/* Edit-only Controls */}
-                {effectiveEditMode && (
-                  <>
-                    {/* Island 3: Floor / Layers Pill (First floor) */}
-                    <button
-                      type="button"
-                      onClick={() => setLayersPanelOpen(!layersPanelOpen)}
-                      className={`h-10 px-3.5 rounded-xl border shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex items-center gap-2 text-[13px] font-semibold transition-colors cursor-pointer backdrop-blur-md ${
-                        layersPanelOpen
-                          ? 'bg-blue-500/15 text-blue-500 border-blue-500/40'
-                          : 'bg-slate-900/90 hover:bg-slate-800 text-slate-100 border-slate-700/80'
-                      }`}
-                      title="Buka Daftar Layer & Inspektor Objek"
-                    >
-                      <Layers size={16} className={layersPanelOpen ? 'text-blue-500' : 'text-slate-400'} />
-                      <span>First floor</span>
-                    </button>
-
-                    {/* Island 4: Save Square Button */}
-                    <button
-                      type="button"
-                      onClick={() => saveLayout(true)}
-                      className="w-10 h-10 rounded-xl border bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-slate-100 border-slate-700/80 shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md"
-                      title="Simpan Layout 3D (Ctrl+S)"
-                    >
-                      <Save size={17} />
-                    </button>
-
-                    {/* Island 5: Undo / Redo Combined Pill */}
-                    <div className="h-10 px-1 rounded-xl border bg-slate-900/90 border-slate-700/80 shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex items-center gap-0.5 backdrop-blur-md">
-                      <button
-                        type="button"
-                        onClick={handleUndo}
-                        disabled={!canUndo}
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                          canUndo ? 'text-slate-200 hover:bg-slate-800 cursor-pointer' : 'text-slate-500/60 cursor-not-allowed'
-                        }`}
-                        title="Undo (Ctrl+Z)"
-                      >
-                        <Undo2 size={16} />
-                      </button>
-                      <div className="w-px h-4 bg-slate-700" />
-                      <button
-                        type="button"
-                        onClick={handleRedo}
-                        disabled={!canRedo}
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                          canRedo ? 'text-slate-200 hover:bg-slate-800 cursor-pointer' : 'text-slate-500/60 cursor-not-allowed'
-                        }`}
-                        title="Redo (Ctrl+Y)"
-                      >
-                        <Redo2 size={16} />
-                      </button>
-                    </div>
-
-                    {/* Island 6: Help & File Actions Square Button (?) */}
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setShowHelpPopover(!showHelpPopover)}
-                        className={`w-10 h-10 rounded-xl border shadow-[0_2px_10px_rgba(0,0,0,0.08)] flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md ${
-                          showHelpPopover
-                            ? 'bg-blue-500/15 text-blue-500 border-blue-500/40'
-                            : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-slate-700/80'
-                        }`}
-                        title="Bantuan & Import/Export"
-                      >
-                        <HelpCircle size={17} />
-                      </button>
-
-                      {showHelpPopover && (
-                        <div className="absolute top-12 left-0 w-64 p-3 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-slate-100 space-y-2 z-40">
-                          <div className="flex items-center justify-between pb-1.5 border-b border-slate-700/70">
-                            <span className="text-xs font-bold text-slate-100">Proyek &amp; Bantuan</span>
-                            <button
-                              type="button"
-                              onClick={() => setShowHelpPopover(false)}
-                              className="text-slate-400 hover:text-slate-100 cursor-pointer"
-                            >
-                              <X size={13} />
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                document.getElementById('import-json')?.click();
-                                setShowHelpPopover(false);
-                              }}
-                              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              <Download size={13} /> Import JSON
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleExportJSON();
-                                setShowHelpPopover(false);
-                              }}
-                              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              <Upload size={13} /> Export JSON
-                            </button>
-                          </div>
-                          <div className="pt-1.5 border-t border-slate-700/70 text-[11px] text-slate-400 space-y-1">
-                            <div>• Klik panah biru di sekitar avatar untuk jalan</div>
-                            <div>• Drag kanan / kiri mouse untuk putar 3D</div>
-                            <div>• Tekan <strong className="text-slate-200">F</strong> untuk masuk/keluar mode Fullscreen</div>
-                            <div>• Tekan <strong className="text-slate-200">Delete</strong> untuk hapus objek terpilih</div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
               </div>
 
               {/* Top-Right Compact Action: Fullscreen (automatically enters Edit Mode) */}
@@ -8171,21 +8547,24 @@ export default function FloorPlan({
             </div>
           )}
 
-          {/* ── 2. LEFT FLOATING PRO-CAD TOOLBAR DOCK ── */}
+          {/* ── 2. LEFT FLOATING PRO-CAD UNIFIED TOOL RAIL ── */}
           {effectiveEditMode && !isSidebarPreview && (
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2 max-h-[calc(100%-8.5rem)] overflow-y-auto py-0.5 [&::-webkit-scrollbar]:hidden">
-              {/* Group 1: Katalog [Struktur / Perangkat IoT / Material] */}
-              <div className="w-11 py-1.5 rounded-xl border bg-slate-900/95 border-slate-700/80 shadow-[0_4px_14px_rgba(0,0,0,0.14)] flex flex-col items-center gap-1 backdrop-blur-md">
+            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 z-30 max-h-[calc(100%-8.5rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden">
+              <div className="w-12 py-2 px-1.5 rounded-2xl border bg-slate-900/95 border-slate-700/80 shadow-[0_12px_32px_rgba(0,0,0,0.28)] flex flex-col items-center gap-1 backdrop-blur-xl">
+                {/* Group 1: Katalog & Layers [Struktur / Perangkat IoT / Material / Layers] */}
                 <button
                   type="button"
+                  data-tour="tour-catalog-build"
                   onClick={() => {
+                    const isOpen = activeDrawer && activeDrawer !== 'edit' && activeTab === 'walls';
+                    setLayersPanelOpen(false);
                     setActiveTab('walls');
-                    setActiveDrawer(activeDrawer === 'build' ? null : 'build');
+                    setActiveDrawer(isOpen ? null : 'build');
                   }}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    activeDrawer === 'build'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                    activeDrawer && activeDrawer !== 'edit' && activeTab === 'walls'
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
                   }`}
                   title="Katalog Struktur, Pintu, Jendela & Template Denah"
                 >
@@ -8194,14 +8573,17 @@ export default function FloorPlan({
 
                 <button
                   type="button"
+                  data-tour="tour-catalog-devices"
                   onClick={() => {
+                    const isOpen = activeDrawer && activeDrawer !== 'edit' && activeTab === 'devices';
+                    setLayersPanelOpen(false);
                     setActiveTab('devices');
-                    setActiveDrawer(activeDrawer === 'devices' ? null : 'devices');
+                    setActiveDrawer(isOpen ? null : 'devices');
                   }}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    activeDrawer === 'devices'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                    activeDrawer && activeDrawer !== 'edit' && activeTab === 'devices'
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
                   }`}
                   title="Perangkat & Sensor IoT Ruangan"
                 >
@@ -8210,133 +8592,275 @@ export default function FloorPlan({
 
                 <button
                   type="button"
+                  data-tour="tour-catalog-material"
                   onClick={() => {
+                    const isOpen = activeDrawer && activeDrawer !== 'edit' && activeTab === 'material';
+                    setLayersPanelOpen(false);
                     setActiveTab('material');
-                    setActiveDrawer(activeDrawer === 'material' ? null : 'material');
+                    setActiveDrawer(isOpen ? null : 'material');
                   }}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    activeDrawer === 'material'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                    activeDrawer && activeDrawer !== 'edit' && activeTab === 'material'
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
                   }`}
                   title="Material Dinding & Lantai"
                 >
                   <Palette size={17} />
                 </button>
-              </div>
 
-              {/* Group 2: Buat Cepat [Gambar Dinding / Label Teks Zona] */}
-              <div className="w-11 py-1.5 rounded-xl border bg-slate-900/95 border-slate-700/80 shadow-[0_4px_14px_rgba(0,0,0,0.14)] flex flex-col items-center gap-1 backdrop-blur-md">
                 <button
                   type="button"
-                  onClick={() => setDrawWallMode(!drawWallMode)}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    drawWallMode
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
+                  data-tour="tour-layers"
+                  onClick={() => {
+                    const next = !layersPanelOpen;
+                    if (next) setActiveDrawer(null);
+                    setLayersPanelOpen(next);
+                  }}
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                    layersPanelOpen
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
                   }`}
-                  title={drawWallMode ? 'Matikan Mode Gambar Dinding' : 'Gambar Dinding Manual di Lantai (Titik A → B)'}
+                  title="Daftar Layer & Gabung Grup"
                 >
-                  <Edit3 size={16} />
+                  <Layers size={16} />
                 </button>
+
+                <div className="w-6 h-px bg-slate-700/70 my-1" />
+
+                {/* Group 2: Buat Cepat [Gambar Dinding / Label Teks Zona] */}
+                <div data-tour="tour-draw" className="flex flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setDrawWallMode(!drawWallMode)}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                      drawWallMode
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
+                    title={drawWallMode ? 'Matikan Mode Gambar Dinding' : 'Gambar Dinding Manual di Lantai (Titik A → B)'}
+                  >
+                    <Edit3 size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleAddTextLabel}
+                    className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
+                    title="Tambah Label Nama Zona / Ruangan 3D"
+                  >
+                    <Type size={16} />
+                  </button>
+                </div>
+
+                <div className="w-6 h-px bg-slate-700/70 my-1" />
+
+                {/* Group 3: Transformasi Objek [Geser / Putar / Ukuran] */}
+                <div data-tour="tour-transform" className="flex flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setTransformMode('translate')}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                      transformMode === 'translate'
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
+                    title="Mode Geser Objek"
+                  >
+                    <Move size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTransformMode('rotate')}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                      transformMode === 'rotate'
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
+                    title="Mode Putar Objek"
+                  >
+                    <RotateCcw size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTransformMode('scale')}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                      transformMode === 'scale'
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
+                    title="Mode Ubah Ukuran Dinding"
+                  >
+                    <Maximize size={16} />
+                  </button>
+                </div>
+
+                <div className="w-6 h-px bg-slate-700/70 my-1" />
+
+                {/* Group 4: Proyek & Riwayat [Simpan / Undo / Redo] */}
+                <div data-tour="tour-save-history" className="flex flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => saveLayout(true)}
+                    className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
+                    title="Simpan Layout 3D (Ctrl+S)"
+                  >
+                    <Save size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleUndo}
+                    disabled={!canUndo}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+                      canUndo
+                        ? 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 active:scale-95 cursor-pointer'
+                        : 'text-slate-600 cursor-not-allowed'
+                    }`}
+                    title="Undo (Ctrl+Z)"
+                  >
+                    <Undo2 size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleRedo}
+                    disabled={!canRedo}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+                      canRedo
+                        ? 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 active:scale-95 cursor-pointer'
+                        : 'text-slate-600 cursor-not-allowed'
+                    }`}
+                    title="Redo (Ctrl+Y)"
+                  >
+                    <Redo2 size={16} />
+                  </button>
+                </div>
+
+                <div className="w-6 h-px bg-slate-700/70 my-1" />
+
+                {/* Group 5: Utilitas [Penggaris / Snap Grid / Unduh 2D / Bantuan / Bersihkan] */}
+                <div data-tour="tour-utilities" className="flex flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowRuler(!showRuler)}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                      showRuler
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
+                    title={showRuler ? 'Sembunyikan Penggaris Dimensi (m)' : 'Tampilkan Penggaris Dimensi (m)'}
+                  >
+                    <Ruler size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSnapEnabled(!snapEnabled)}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                      snapEnabled
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
+                    title={snapEnabled ? 'Snap Grid 0.25m Aktif' : 'Aktifkan Snap Grid 0.25m'}
+                  >
+                    <Grid size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadImage}
+                    className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
+                    title="Unduh Gambar Denah 2D (PNG)"
+                  >
+                    <Camera size={16} />
+                  </button>
+                </div>
 
                 <button
                   type="button"
-                  onClick={handleAddTextLabel}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-200 hover:bg-slate-800 transition-all cursor-pointer"
-                  title="Tambah Label Nama Zona / Ruangan 3D"
-                >
-                  <Type size={16} />
-                </button>
-              </div>
-
-              {/* Group 3: Transformasi Objek [Geser / Putar / Ukuran] */}
-              <div className="w-11 py-1.5 rounded-xl border bg-slate-900/95 border-slate-700/80 shadow-[0_4px_14px_rgba(0,0,0,0.14)] flex flex-col items-center gap-1 backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() => setTransformMode('translate')}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    transformMode === 'translate'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
+                  onClick={() => setShowHelpPopover(!showHelpPopover)}
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                    showHelpPopover
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
                   }`}
-                  title="Mode Geser Objek"
+                  title="Bantuan & Import/Export JSON"
                 >
-                  <Move size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setTransformMode('rotate')}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    transformMode === 'rotate'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
-                  }`}
-                  title="Mode Putar Objek"
-                >
-                  <RotateCcw size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setTransformMode('scale')}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    transformMode === 'scale'
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
-                  }`}
-                  title="Mode Ubah Ukuran Dinding"
-                >
-                  <Maximize size={16} />
-                </button>
-              </div>
-
-              {/* Group 4: Utilitas [Penggaris / Snap Grid / Screenshot / Bersihkan] */}
-              <div className="w-11 py-1.5 rounded-xl border bg-slate-900/95 border-slate-700/80 shadow-[0_4px_14px_rgba(0,0,0,0.14)] flex flex-col items-center gap-1 backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() => setShowRuler(!showRuler)}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    showRuler
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
-                  }`}
-                  title={showRuler ? 'Sembunyikan Penggaris Dimensi (m)' : 'Tampilkan Penggaris Dimensi (m)'}
-                >
-                  <Ruler size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSnapEnabled(!snapEnabled)}
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
-                    snapEnabled
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-200 hover:bg-slate-800'
-                  }`}
-                  title={snapEnabled ? 'Snap Grid 0.25m Aktif' : 'Aktifkan Snap Grid 0.25m'}
-                >
-                  <Grid size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleDownloadImage}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-200 hover:bg-slate-800 transition-all cursor-pointer"
-                  title="Simpan Tangkapan Layar 3D (PNG)"
-                >
-                  <Camera size={16} />
+                  <HelpCircle size={16} />
                 </button>
 
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-500/15 transition-all cursor-pointer"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 transition-all active:scale-95 cursor-pointer"
                   title="Bersihkan Semua Tembok di Kanvas"
                 >
                   <Trash2 size={16} />
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* Floating Help & Import/Export Popover (Anchored beside Left Tool Rail) */}
+          {effectiveEditMode && !isSidebarPreview && showHelpPopover && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute bottom-16 left-[4.5rem] w-64 p-3 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-slate-100 space-y-2 z-40"
+            >
+              <div className="flex items-center justify-between pb-1.5 border-b border-slate-700/70">
+                <span className="text-xs font-bold text-slate-100">Proyek &amp; Bantuan</span>
+                <button
+                  type="button"
+                  onClick={() => setShowHelpPopover(false)}
+                  className="text-slate-400 hover:text-slate-100 cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowHelpPopover(false);
+                  setActiveDrawer(null);
+                  setLayersPanelOpen(false);
+                  setShowTutorialTour(true);
+                }}
+                className="w-full py-2 px-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+              >
+                <Sparkles size={13} />
+                <span>Mulai Tutorial Interaktif</span>
+              </button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.getElementById('import-json')?.click();
+                    setShowHelpPopover(false);
+                  }}
+                  className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Download size={13} /> Import JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportJSON();
+                    setShowHelpPopover(false);
+                  }}
+                  className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Upload size={13} /> Export JSON
+                </button>
+              </div>
+              <div className="pt-1.5 border-t border-slate-700/70 text-[11px] text-slate-400 space-y-1">
+                <div>• Gunakan <strong className="text-slate-200">WASD</strong> di Mode Jelajah</div>
+                <div>• Drag mouse untuk putar / geser denah</div>
+                <div>• Tekan <strong className="text-slate-200">F</strong> untuk masuk/keluar Fullscreen</div>
+                <div>• Tekan <strong className="text-slate-200">Delete</strong> untuk hapus objek terpilih</div>
               </div>
             </div>
           )}
@@ -9048,6 +9572,74 @@ export default function FloorPlan({
                       />
                     </div>
                   )}
+
+                  {/* 5b. Model & Material Lantai Khusus Area Grup */}
+                  {inspectedTarget?.obj && objType === 'custom_group' && (
+                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Model Lantai Grup
+                        </span>
+                        {inspectedTarget.obj.floorPreset && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setWallsWithHistory((prev) =>
+                                prev.map((w) =>
+                                  w.id === inspectedTarget.obj.id
+                                    ? { ...w, floorPreset: null, floorColor: null }
+                                    : w
+                                )
+                              );
+                            }}
+                            className="text-[10px] font-semibold text-slate-400 hover:text-primary-400 transition-colors cursor-pointer"
+                          >
+                            Ikuti Utama
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-0.5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600/60">
+                        {Object.values(FLOOR_MATERIALS).map((fl) => {
+                          const isSel = inspectedTarget.obj.floorPreset === fl.id;
+                          return (
+                            <button
+                              key={fl.id}
+                              type="button"
+                              onClick={() => {
+                                setWallsWithHistory((prev) =>
+                                  prev.map((w) =>
+                                    w.id === inspectedTarget.obj.id
+                                      ? { ...w, floorPreset: fl.id, floorColor: null }
+                                      : w
+                                  )
+                                );
+                              }}
+                              className={`flex items-center gap-2 p-1.5 rounded-lg border transition-all cursor-pointer text-left ${
+                                isSel
+                                  ? 'bg-primary-500/15 border-primary-500/50 text-primary-400'
+                                  : 'bg-slate-900/60 border-slate-700/70 hover:border-slate-600 text-slate-200'
+                              }`}
+                            >
+                              <span
+                                className="w-6 h-6 rounded-md border border-black/15 shrink-0"
+                                style={{
+                                  backgroundColor: fl.color,
+                                  backgroundImage:
+                                    fl.kind === 'wood'
+                                      ? `repeating-linear-gradient(90deg, transparent, transparent 4px, ${fl.lineColor}44 4px, ${fl.lineColor}44 5px)`
+                                      : `linear-gradient(to right, ${fl.lineColor}55 1px, transparent 1px), linear-gradient(to bottom, ${fl.lineColor}55 1px, transparent 1px)`,
+                                  backgroundSize: fl.kind === 'wood' ? '10px 100%' : '8px 8px',
+                                }}
+                              />
+                              <span className="text-[10.5px] font-bold leading-tight min-w-0 flex-1 line-clamp-2">
+                                {fl.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Sticky Action Footer (Duplicate / Ungroup / Delete) */}
@@ -9083,12 +9675,12 @@ export default function FloorPlan({
             );
           })()}
 
-          {/* ── FLOATING LAYERS & INSPEKTOR CARD (Native Surface Tokens: Auto Dark & Light) ── */}
+          {/* ── FLOATING LAYERS & INSPEKTOR CARD (Anchored cleanly beside Left Tool Rail) ── */}
           {effectiveEditMode && !isSidebarPreview && layersPanelOpen && (
             <div
               onWheel={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute top-[4.25rem] left-4 z-30 w-72 max-h-[calc(100%-5.25rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 transition-colors"
+              className="absolute top-[4.25rem] left-[4.5rem] z-30 w-72 max-h-[calc(100%-5.25rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 transition-colors"
             >
               <div className="shrink-0 px-3.5 py-2.5 flex items-center justify-between border-b border-slate-700/70">
                 <span className="font-bold text-xs text-slate-100">First floor • Layers</span>
@@ -9139,6 +9731,23 @@ export default function FloorPlan({
                           }`}
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedForGroup((prev) =>
+                                  prev.includes(w.id) ? prev.filter((id) => id !== w.id) : [...prev, w.id]
+                                );
+                              }}
+                              className={`shrink-0 transition-colors cursor-pointer ${
+                                selectedForGroup.includes(w.id)
+                                  ? 'text-primary-400'
+                                  : 'text-slate-500 hover:text-slate-300'
+                              }`}
+                              title="Centang untuk gabung menjadi 1 grup"
+                            >
+                              {selectedForGroup.includes(w.id) ? <CheckSquare size={13} /> : <Square size={13} />}
+                            </button>
                             {isGroup ? (
                               <button
                                 type="button"
@@ -9231,6 +9840,33 @@ export default function FloorPlan({
                   })}
               </div>
 
+              {/* Sticky Footer: Group Selected Objects */}
+              <div className="shrink-0 px-3 py-2 border-t border-slate-700/70 bg-slate-950/60 flex items-center justify-between gap-2">
+                {selectedForGroup.length >= 2 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleGroupSelected}
+                      className="flex-1 py-1.5 px-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                    >
+                      <FolderPlus size={13} />
+                      <span>Gabungkan ({selectedForGroup.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedForGroup([])}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-[11px] text-slate-400">
+                    Centang min. 2 elemen untuk gabung jadi 1 grup.
+                  </span>
+                )}
+              </div>
+
               {/* Inspector Coordinates Footer */}
               {inspectedTarget && (
                 <div className="shrink-0 p-3 bg-slate-950/60 border-t border-slate-700/70 space-y-2">
@@ -9274,150 +9910,194 @@ export default function FloorPlan({
             </div>
           )}
 
-          {/* ── 3. BOTTOM-CENTER FLOATING ISLANDS ([Sliders] [2D | 3D | 🚶] [🔍- | 🔍+] [Fullscreen]) ── */}
+          {/* ── 3. BOTTOM-CENTER UNIFIED FLOATING CAMERA DOCK ── */}
           {!isSidebarPreview && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5">
-              {/* Island 1: Display Settings Button [SlidersHorizontal] */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowSettingsPopover(!showSettingsPopover)}
-                  className={`w-11 h-11 rounded-xl border shadow-[0_2px_12px_rgba(0,0,0,0.12)] flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md ${
-                    showSettingsPopover
-                      ? 'bg-blue-500/15 text-blue-500 border-blue-500/40'
-                      : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-slate-700/80'
-                  }`}
-                  title="Pengaturan Tampilan 3D"
-                >
-                  <SlidersHorizontal size={17} />
-                </button>
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30">
+              <div className="h-12 px-2 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-[0_12px_32px_rgba(0,0,0,0.28)] flex items-center gap-1.5">
+                {/* Display Settings Button */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowSettingsPopover(!showSettingsPopover)}
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                      showSettingsPopover
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
+                    title="Pengaturan Tampilan"
+                  >
+                    <SlidersHorizontal size={15} />
+                  </button>
 
-                {showSettingsPopover && (
-                  <div className="absolute bottom-14 left-0 w-60 p-3 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-slate-100 space-y-2 z-40">
-                    <div className="text-xs font-bold text-slate-100 pb-1 border-b border-slate-700/70">
-                      Pengaturan Tampilan
+                  {showSettingsPopover && (
+                    <div className="absolute bottom-13 left-0 w-60 p-3 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-slate-100 space-y-2 z-40">
+                      <div className="text-xs font-bold text-slate-100 pb-1.5 border-b border-slate-700/70">
+                        Pengaturan Tampilan
+                      </div>
+                      <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer py-1">
+                        <span>Penggaris Dimensi (m)</span>
+                        <input
+                          type="checkbox"
+                          checked={showRuler}
+                          onChange={(e) => setShowRuler(e.target.checked)}
+                          className="accent-primary-500 rounded cursor-pointer"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer py-1">
+                        <span>Snap Grid 0.25m</span>
+                        <input
+                          type="checkbox"
+                          checked={snapEnabled}
+                          onChange={(e) => setSnapEnabled(e.target.checked)}
+                          className="accent-primary-500 rounded cursor-pointer"
+                        />
+                      </label>
                     </div>
-                    <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer py-1">
-                      <span>Penggaris Dimensi (m)</span>
-                      <input
-                        type="checkbox"
-                        checked={showRuler}
-                        onChange={(e) => setShowRuler(e.target.checked)}
-                        className="accent-blue-600 rounded cursor-pointer"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer py-1">
-                      <span>Snap Grid 0.25m</span>
-                      <input
-                        type="checkbox"
-                        checked={snapEnabled}
-                        onChange={(e) => setSnapEnabled(e.target.checked)}
-                        className="accent-blue-600 rounded cursor-pointer"
-                      />
-                    </label>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
 
-              {/* Island 2: 2D | 3D | 🚶 Segmented View Switcher Pill */}
-              <div className="h-11 px-1.5 rounded-xl border bg-slate-900/90 border-slate-700/80 shadow-[0_2px_12px_rgba(0,0,0,0.12)] flex items-center gap-1 backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsExploreMode(false);
-                    handleSwitchCameraView('top2d');
-                  }}
-                  className={`h-8 px-3 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
-                    cameraViewMode === 'top2d' && !isExploreMode
-                      ? 'bg-blue-500/15 text-blue-500'
-                      : 'text-slate-200 hover:bg-slate-800'
-                  }`}
-                  title="Tampilan Denah Atas 2D"
-                >
-                  2D
-                </button>
+                <div className="w-px h-5 bg-slate-700/70 mx-0.5" />
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsExploreMode(false);
-                    handleSwitchCameraView('orbit');
-                  }}
-                  className={`h-8 px-3 rounded-lg text-[13px] font-extrabold transition-colors cursor-pointer ${
-                    cameraViewMode === 'orbit' && !isExploreMode
-                      ? 'bg-blue-500/15 text-blue-500'
-                      : 'text-slate-200 hover:bg-slate-800'
-                  }`}
-                  title="Tampilan Dollhouse 3D"
-                >
-                  3D
-                </button>
+                {/* Segmented View Switcher: 2D | 3D | Jelajah */}
+                <div data-tour="tour-view-dock" className="p-1 rounded-xl bg-slate-950/75 border border-slate-700/60 flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsExploreMode(false);
+                      handleSwitchCameraView('top2d');
+                    }}
+                    className={`h-7 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                      cameraViewMode === 'top2d' && !isExploreMode
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
+                    }`}
+                    title="Tampilan Denah Atas 2D"
+                  >
+                    2D
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextWalk = !isExploreMode;
-                    setIsExploreMode(nextWalk);
-                    if (nextWalk) {
-                      setCameraViewMode('orbit');
-                      setSelectedObj(null);
-                      setSelectedForGroup([]);
-                      setDrawWallMode(false);
-                      setActiveDrawer(null);
-                      setLayersPanelOpen(false);
-                      setShowHelpPopover(false);
-                      setShowSettingsPopover(false);
-                    }
-                  }}
-                  className={`w-9 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                    isExploreMode
-                      ? 'bg-blue-500/15 text-blue-500'
-                      : 'text-slate-200 hover:bg-slate-800'
-                  }`}
-                  title="Mode Jalan Avatar (WASD / Klik Panah Lantai)"
-                >
-                  <User size={16} strokeWidth={2.2} />
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsExploreMode(false);
+                      handleSwitchCameraView('orbit');
+                    }}
+                    className={`h-7 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                      cameraViewMode === 'orbit' && !isExploreMode
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
+                    }`}
+                    title="Tampilan Dollhouse 3D"
+                  >
+                    3D
+                  </button>
 
-              {/* Island 3: Zoom Out | Zoom In Pill [🔍- | 🔍+] */}
-              <div className="h-11 px-1.5 rounded-xl border bg-slate-900/90 border-slate-700/80 shadow-[0_2px_12px_rgba(0,0,0,0.12)] flex items-center gap-0.5 backdrop-blur-md">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextWalk = !isExploreMode;
+                      setIsExploreMode(nextWalk);
+                      if (nextWalk) {
+                        setCameraViewMode('orbit');
+                        setSelectedObj(null);
+                        setSelectedForGroup([]);
+                        setDrawWallMode(false);
+                        setActiveDrawer(null);
+                        setLayersPanelOpen(false);
+                        setShowHelpPopover(false);
+                        setShowSettingsPopover(false);
+                      }
+                    }}
+                    className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                      isExploreMode
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
+                    }`}
+                    title="Mode Jelajah Avatar (WASD)"
+                  >
+                    <User size={14} strokeWidth={2.2} />
+                    <span className="hidden sm:inline">Jelajah</span>
+                  </button>
+                </div>
+
+                <div className="w-px h-5 bg-slate-700/70 mx-0.5" />
+
+                {/* Zoom Controls */}
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event('zoom-out'))}
-                  className="w-8 h-8 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                   title="Perkecil (Zoom Out)"
                 >
-                  <ZoomOut size={16} />
+                  <ZoomOut size={15} />
                 </button>
-                <div className="w-px h-4 bg-slate-700" />
+
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event('zoom-in'))}
-                  className="w-8 h-8 rounded-lg text-slate-200 hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                   title="Perbesar (Zoom In)"
                 >
-                  <ZoomIn size={16} />
+                  <ZoomIn size={15} />
+                </button>
+
+                <div className="w-px h-5 bg-slate-700/70 mx-0.5" />
+
+                {/* Fullscreen Toggle */}
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                    isFullscreen
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                  }`}
+                  title={isFullscreen ? 'Keluar Layar Penuh (Esc / F)' : 'Mode Layar Penuh (F)'}
+                >
+                  {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                 </button>
               </div>
-
-              {/* Island 4: Quick Fullscreen Toggle Pill */}
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                className={`w-11 h-11 rounded-xl border shadow-[0_2px_12px_rgba(0,0,0,0.12)] flex items-center justify-center transition-colors cursor-pointer backdrop-blur-md ${
-                  isFullscreen
-                    ? 'bg-blue-600 hover:bg-blue-500 text-white border-blue-500'
-                    : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-slate-700/80'
-                }`}
-                title={isFullscreen ? 'Keluar Layar Penuh (Esc / F)' : 'Mode Layar Penuh (F)'}
-              >
-                {isFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-              </button>
             </div>
           )}
 
-          {/* ── THREE.JS 3D DOLLHOUSE STUDIO CANVAS ── */}
+          {/* ── INTERACTIVE GUIDED TUTORIAL SPOTLIGHT TOUR ── */}
+          <FloorPlanTour
+            open={showTutorialTour}
+            containerRef={containerRef}
+            onClose={() => setShowTutorialTour(false)}
+          />
+
+          {/* ── PURE ARCHITECTURAL 2D FLOOR PLAN VIEW (Zero WebGL Z-Fighting + 2K PNG Export) ── */}
+          {((cameraViewMode === 'top2d' && !isExploreMode) || exporting2D) && !isSidebarPreview && (
+            <Architectural2DView
+              ref={arch2DRef}
+              hiddenForExport={exporting2D && !(cameraViewMode === 'top2d' && !isExploreMode)}
+              walls={walls}
+              devices={currentRoomDevices}
+              floorPreset={floorPreset}
+              isLightMode={isLightMode}
+              editMode={effectiveEditMode}
+              selectedObj={selectedObj}
+              onSelectWall={(wallId) => setSelectedObj({ type: 'wall', id: wallId })}
+              onSelectDevice={(devId) => setSelectedObj({ type: 'device', id: devId })}
+              onPreviewDevice={(devId) =>
+                setActiveDeviceWidgetId((prev) => (prev === devId ? null : devId))
+              }
+              onClearSelection={() => setSelectedObj(null)}
+              showRuler={showRuler}
+              drawWallMode={drawWallMode}
+              snapEnabled={snapEnabled}
+              onDrawWallComplete={(a, b) => handleDrawWallSegment([a.x, a.z], [b.x, b.z])}
+            />
+          )}
+
+          {/* ── THREE.JS 3D DOLLHOUSE STUDIO CANVAS (Hidden while 2D is active so Html overlays never bleed through) ── */}
+          <div
+            className="w-full h-full"
+            style={{
+              display: cameraViewMode === 'top2d' && !isExploreMode && !isSidebarPreview ? 'none' : 'block',
+            }}
+          >
           <Canvas 
             shadows={!isSidebarPreview}
             frameloop={isSidebarPreview ? "demand" : "always"}
@@ -9516,6 +10196,7 @@ export default function FloorPlan({
               )}
             </Suspense>
           </Canvas>
+          </div>
         </div>
 
         {/* ── 4. FLOATING CATALOG DRAWER (Native Surface Tokens: Auto Dark & Light) ── */}
@@ -9526,60 +10207,96 @@ export default function FloorPlan({
             className="absolute left-[4.5rem] top-[4.25rem] bottom-4 max-h-[calc(100%-5.25rem)] z-30 w-80 max-w-[calc(100vw-5.5rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 transition-colors"
           >
             {/* Drawer Header + Close Button */}
-            <div className="shrink-0 px-3.5 pt-3 pb-2 flex items-center justify-between border-b border-slate-700/70">
-              <span className="font-bold text-xs text-slate-100">
-                {activeTab === 'walls'
-                  ? 'Bangunan & Struktur'
-                  : activeTab === 'devices'
-                    ? 'Perangkat IoT'
-                    : 'Material Dinding & Lantai'}
-              </span>
+            <div className="shrink-0 px-4 py-3 flex items-center justify-between border-b border-slate-700/70">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-primary-500/15 border border-primary-500/30 text-primary-400 flex items-center justify-center shrink-0">
+                  {activeTab === 'walls' ? (
+                    <LayoutGrid size={14} />
+                  ) : activeTab === 'devices' ? (
+                    <Cpu size={14} />
+                  ) : (
+                    <Palette size={14} />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <div className="font-extrabold text-[13px] text-slate-100 leading-tight truncate">
+                    {activeTab === 'walls'
+                      ? 'Bangunan & Struktur'
+                      : activeTab === 'devices'
+                        ? 'Perangkat IoT'
+                        : 'Studio Material'}
+                  </div>
+                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5 truncate">
+                    {activeTab === 'walls'
+                      ? 'Dinding, pintu, jendela & denah'
+                      : activeTab === 'devices'
+                        ? `${currentRoomDevices.length} tertaut di ruangan`
+                        : `${Object.keys(FLOOR_MATERIALS).length} lantai · ${Object.keys(WALL_MATERIALS).length} dinding`}
+                  </div>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setActiveDrawer(null)}
-                className="w-6 h-6 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title="Tutup Katalog"
               >
                 <X size={14} />
               </button>
             </div>
 
-            {/* Pill Tabs: Struktur | Perangkat IoT | Material */}
-            <div className="shrink-0 grid grid-cols-3 gap-1 p-2 bg-slate-950/60 border-b border-slate-700/70">
-              {[
-                { id: 'walls', label: 'Struktur' },
-                { id: 'devices', label: 'Perangkat IoT' },
-                { id: 'material', label: 'Material' },
-              ].map((tab) => {
-                const isAct = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
-                      isAct
-                        ? 'bg-blue-500/15 text-blue-500 border border-blue-500/35'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+            {/* Segmented Pill Tabs: Struktur | Perangkat IoT | Material */}
+            <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-slate-700/70 space-y-2">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-950/75 border border-slate-700/60">
+                {[
+                  { id: 'walls', label: 'Struktur' },
+                  { id: 'devices', label: 'Perangkat' },
+                  { id: 'material', label: 'Material' },
+                ].map((tab) => {
+                  const isAct = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                        isAct
+                          ? 'bg-primary-500 text-white shadow-sm'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Search Input */}
-            <div className="shrink-0 p-2.5 border-b border-slate-700/70">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/80 focus-within:border-blue-500 transition-colors">
+              {/* Search Input */}
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/70 focus-within:border-primary-500 transition-colors">
                 <Search size={13} className="text-slate-400 shrink-0" />
                 <input
                   type="text"
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
-                  placeholder="Cari dinding, sekat, atau sensor IoT..."
+                  placeholder={
+                    activeTab === 'walls'
+                      ? 'Cari pintu, jendela, template...'
+                      : activeTab === 'devices'
+                        ? 'Cari nama sensor atau perangkat...'
+                        : 'Cari kayu, marmer, beton, warna...'
+                  }
                   className="w-full bg-transparent text-xs text-slate-100 placeholder-slate-400 outline-none"
                 />
+                {catalogSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setCatalogSearch('')}
+                    className="text-slate-400 hover:text-slate-200 cursor-pointer"
+                    title="Hapus pencarian"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -9747,80 +10464,127 @@ export default function FloorPlan({
 
             {/* TAB 2: PERANGKAT IOT */}
             {activeTab === 'devices' && (() => {
-              const unassignedDevices = roomId !== 'default' ? devices.filter((d) => !d.room_id) : [];
+              const unassignedDevices = roomId !== 'default'
+                ? devices.filter((d) => !d.room_id && matchesSearch(d.name))
+                : [];
+              const filteredRoomDevices = currentRoomDevices.filter((dev) => matchesSearch(dev.name));
 
               return (
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar p-3.5 pb-6 space-y-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600/60 hover:[&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-track]:bg-transparent">
                   {/* Perangkat Smart IoT di Ruangan Ini */}
                   <div className="space-y-2">
-                    <h4 className="font-bold text-xs text-slate-100">
-                      Perangkat IoT ({currentRoomDevices.length})
-                    </h4>
-                    {currentRoomDevices.length === 0 ? (
-                      <p className="text-[11px] text-slate-400">
-                        Belum ada sensor/perangkat IoT yang ditautkan ke ruangan ini.
-                      </p>
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-[11px] uppercase tracking-wider text-slate-400">
+                        Di Ruangan Ini
+                      </h4>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 tabular-nums">
+                        {filteredRoomDevices.length}
+                      </span>
+                    </div>
+
+                    {filteredRoomDevices.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40 p-4 text-center">
+                        <Cpu size={18} className="mx-auto text-slate-500 mb-1.5" />
+                        <p className="text-[11px] text-slate-400">
+                          {catalogSearch
+                            ? 'Tidak ada perangkat yang cocok.'
+                            : 'Belum ada sensor IoT yang ditautkan ke ruangan ini.'}
+                        </p>
+                      </div>
                     ) : (
-                      currentRoomDevices
-                        .filter((dev) => matchesSearch(dev.name))
-                        .map((dev) => {
-                          const isPlaced = !!dev.broker_config?.position;
-                          const isSelected = selectedObj?.id === dev.id;
-                          return (
-                            <div
-                              key={dev.id}
-                              onClick={() => setSelectedObj({ type: isPlaced ? 'device' : 'device_spawn', id: dev.id })}
-                              className={`p-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between ${
-                                isSelected
-                                  ? 'bg-blue-500/15 border-blue-500/40'
-                                  : 'bg-slate-800/75 border-slate-700/70 hover:border-slate-600'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                                  isPlaced ? 'bg-blue-500/20 text-blue-500' : 'bg-slate-700/70 text-slate-400'
-                                }`}>
-                                  <Cpu size={14} />
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-slate-100 truncate">{dev.name}</div>
-                                  <div className="text-[10px] text-slate-400">
-                                    {isPlaced ? 'Terpasang di 3D' : 'Klik untuk pasang di lantai'}
-                                  </div>
+                      filteredRoomDevices.map((dev) => {
+                        const isPlaced = !!dev.broker_config?.position;
+                        const isSelected = selectedObj?.id === dev.id;
+                        const isOnline = dev.status === 'online';
+                        return (
+                          <div
+                            key={dev.id}
+                            onClick={() => setSelectedObj({ type: isPlaced ? 'device' : 'device_spawn', id: dev.id })}
+                            className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                              isSelected
+                                ? 'bg-primary-500/15 border-primary-500/50 shadow-sm'
+                                : 'bg-slate-800/75 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className={`relative w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                isPlaced ? 'bg-primary-500/20 text-primary-400' : 'bg-slate-700/70 text-slate-400'
+                              }`}>
+                                <Cpu size={15} />
+                                <span
+                                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${
+                                    isOnline ? 'bg-emerald-400' : 'bg-slate-500'
+                                  }`}
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-100 truncate">{dev.name}</div>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <span
+                                    className={`text-[10px] font-semibold ${
+                                      isPlaced ? 'text-primary-400' : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {isPlaced ? 'Terpasang di 3D' : 'Klik untuk pasang'}
+                                  </span>
+                                  {dev.protocol && (
+                                    <span className="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-slate-900/80 text-slate-400 border border-slate-700/60">
+                                      {dev.protocol}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
-                              {isPlaced && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleRemoveDevicePosition(dev.id);
-                                  }}
-                                  className="text-slate-400 hover:text-rose-500 p-1 cursor-pointer"
-                                  title="Lepas dari posisi 3D"
-                                >
-                                  <X size={13} />
-                                </button>
-                              )}
                             </div>
-                          );
-                        })
+                            {isPlaced && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRemoveDevicePosition(dev.id);
+                                }}
+                                className="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                title="Lepas dari posisi 3D"
+                              >
+                                <X size={13} />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })
                     )}
 
                     {roomId !== 'default' && unassignedDevices.length > 0 && (
-                      <div className="pt-2 space-y-1.5">
-                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Tersedia untuk Ditambahkan ({unassignedDevices.length})
+                      <div className="pt-3 border-t border-slate-700/70 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                            Tersedia Ditambahkan
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 tabular-nums">
+                            {unassignedDevices.length}
+                          </span>
                         </div>
                         {unassignedDevices.map((dev) => (
                           <button
                             key={dev.id}
                             type="button"
                             onClick={() => handlePlaceDevice(dev.id, getSpawnPosition())}
-                            className="w-full flex items-center justify-between p-2 rounded-xl border bg-slate-800/75 hover:bg-slate-800 border-slate-700/70 text-slate-100 text-left transition-colors cursor-pointer"
+                            className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl border bg-slate-800/60 hover:bg-slate-800 border-slate-700/70 hover:border-primary-500/40 text-slate-100 text-left transition-all cursor-pointer group"
                           >
-                            <span className="text-xs font-semibold truncate">{dev.name}</span>
-                            <PlusSquare size={14} className="text-blue-500 shrink-0" />
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-7 h-7 rounded-lg bg-slate-900/80 border border-slate-700/70 flex items-center justify-center text-slate-400 group-hover:text-primary-400 shrink-0 transition-colors">
+                                <Cpu size={13} />
+                              </div>
+                              <div className="min-w-0">
+                                <span className="block text-xs font-bold text-slate-100 truncate">{dev.name}</span>
+                                <span className="block text-[10px] text-slate-400 truncate">
+                                  {dev.type || 'Perangkat IoT'}
+                                </span>
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary-500/15 text-primary-400 text-[10px] font-bold shrink-0 group-hover:bg-primary-500 group-hover:text-white transition-colors">
+                              <PlusSquare size={12} />
+                              Pasang
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -9830,73 +10594,179 @@ export default function FloorPlan({
               );
             })()}
 
-            {/* TAB 3: MATERIAL DINDING & LANTAI KAYU */}
-            {activeTab === 'material' && (
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar p-3.5 pb-6 space-y-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600/60 hover:[&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-track]:bg-transparent">
-                {/* Pilihan Lantai Interior (Parket Kayu / Keramik) */}
-                <div>
-                  <h4 className="font-bold text-xs text-slate-100 mb-2">Material Lantai Ruangan</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    {Object.values(FLOOR_MATERIALS).map((fl) => {
-                      const isSel = floorPreset === fl.id;
-                      return (
-                        <button
-                          key={fl.id}
-                          type="button"
-                          onClick={() => setFloorPreset(fl.id)}
-                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors cursor-pointer text-left ${
-                            isSel
-                              ? 'bg-blue-500/15 border-blue-500/40 text-blue-500'
-                              : 'bg-slate-800/75 border-slate-700/70 hover:border-slate-600 text-slate-200'
-                          }`}
-                        >
-                          <span
-                            className="w-5 h-5 rounded-md border border-slate-600/40 shrink-0"
-                            style={{ backgroundColor: fl.color }}
-                          />
-                          <span className="text-[11px] font-bold leading-tight">{fl.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+            {/* TAB 3: STUDIO MATERIAL DINDING & LANTAI (Lengkap & Terkategorisasi) */}
+            {activeTab === 'material' && (() => {
+              const filteredFloors = Object.values(FLOOR_MATERIALS).filter(
+                (fl) => matchesSearch(fl.label) || matchesSearch(fl.category || '')
+              );
+              const filteredWalls = Object.values(WALL_MATERIALS).filter(
+                (mat) => matchesSearch(mat.label) || matchesSearch(mat.category || '')
+              );
+              const floorCategories = [...new Set(filteredFloors.map((f) => f.category || 'Lainnya'))];
+              const wallCategories = [...new Set(filteredWalls.map((w) => w.category || 'Lainnya'))];
+              const activeWallPreset = inspectedTarget?.obj?.materialPreset || activeMaterialPreset;
 
-                {/* Pilihan Cat & Material Dinding */}
-                <div className="pt-2 border-t border-slate-700/70">
-                  <h4 className="font-bold text-xs text-slate-100 mb-1">Cat &amp; Material Dinding</h4>
-                  <p className="text-[11px] text-slate-400 mb-2.5">
-                    Pilih dinding terlebih dahulu untuk mengecat 1 sisi, atau klik langsung untuk menerapkan.
-                  </p>
-                  <div className="space-y-1.5">
-                    {Object.values(WALL_MATERIALS).map((mat) => {
-                      const currentPreset = inspectedTarget?.obj?.materialPreset || activeMaterialPreset;
-                      const isSelectedMat = currentPreset === mat.id;
-                      return (
-                        <button
-                          key={mat.id}
-                          type="button"
-                          onClick={() => applyMaterialToSelectionOrAll(mat.id)}
-                          className={`w-full flex items-center justify-between p-2.5 rounded-xl border transition-colors cursor-pointer ${
-                            isSelectedMat
-                              ? 'bg-blue-500/15 border-blue-500/40 text-blue-500'
-                              : 'bg-slate-800/75 border-slate-700/70 hover:border-slate-600 text-slate-200'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className="w-6 h-6 rounded-lg border border-slate-600/40 shadow-2xs"
-                              style={{ backgroundColor: mat.swatch, opacity: mat.opacity }}
-                            />
-                            <span className="text-xs font-bold">{mat.label}</span>
-                          </div>
-                          {isSelectedMat && <Check size={14} className="text-blue-500" />}
-                        </button>
-                      );
-                    })}
+              return (
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar p-3.5 pb-6 space-y-5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600/60 hover:[&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-track]:bg-transparent">
+                  {/* Section 1: Material Lantai Ruangan (atau Khusus Grup Terpilih) */}
+                  <div className="space-y-3">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-extrabold text-[12px] text-slate-100">Material Lantai</h4>
+                        <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                          {filteredFloors.length} pilihan
+                        </span>
+                      </div>
+                      {inspectedTarget?.obj?.type === 'custom_group' && (
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[10.5px] text-primary-400 font-semibold">
+                          <span className="truncate">
+                            Target grup: {inspectedTarget.obj.name || 'Grup terpilih'}
+                          </span>
+                          {inspectedTarget.obj.floorPreset && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWallsWithHistory((prev) =>
+                                  prev.map((w) =>
+                                    w.id === inspectedTarget.obj.id
+                                      ? { ...w, floorPreset: null, floorColor: null }
+                                      : w
+                                  )
+                                );
+                              }}
+                              className="text-[10px] text-slate-400 hover:text-slate-100 underline shrink-0 cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {floorCategories.map((cat) => (
+                      <div key={cat} className="space-y-1.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {cat}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {filteredFloors
+                            .filter((fl) => (fl.category || 'Lainnya') === cat)
+                            .map((fl) => {
+                              const isGroupTarget = inspectedTarget?.obj?.type === 'custom_group';
+                              const activeFloorId = isGroupTarget
+                                ? (inspectedTarget.obj.floorPreset || floorPreset)
+                                : floorPreset;
+                              const isSel = activeFloorId === fl.id;
+                              return (
+                                <button
+                                  key={fl.id}
+                                  type="button"
+                                  onClick={() => {
+                                    if (isGroupTarget) {
+                                      setWallsWithHistory((prev) =>
+                                        prev.map((w) =>
+                                          w.id === inspectedTarget.obj.id
+                                            ? { ...w, floorPreset: fl.id, floorColor: null }
+                                            : w
+                                        )
+                                      );
+                                    } else {
+                                      setFloorPreset(fl.id);
+                                    }
+                                  }}
+                                  className={`group relative flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer text-left ${
+                                    isSel
+                                      ? 'bg-primary-500/15 border-primary-500/50 text-primary-400 shadow-sm'
+                                      : 'bg-slate-800/70 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800 text-slate-200'
+                                  }`}
+                                >
+                                  <span
+                                    className="w-7 h-7 rounded-lg border border-black/15 shrink-0 relative overflow-hidden shadow-inner"
+                                    style={{
+                                      backgroundColor: fl.color,
+                                      backgroundImage:
+                                        fl.kind === 'wood'
+                                          ? `repeating-linear-gradient(90deg, transparent, transparent 5px, ${fl.lineColor}44 5px, ${fl.lineColor}44 6px)`
+                                          : `linear-gradient(to right, ${fl.lineColor}55 1px, transparent 1px), linear-gradient(to bottom, ${fl.lineColor}55 1px, transparent 1px)`,
+                                      backgroundSize: fl.kind === 'wood' ? '12px 100%' : '10px 10px',
+                                    }}
+                                  />
+                                  <span className="text-[11px] font-bold leading-tight min-w-0 flex-1 line-clamp-2">
+                                    {fl.label}
+                                  </span>
+                                  {isSel && <Check size={12} className="text-primary-400 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Section 2: Cat & Material Dinding */}
+                  <div className="pt-3 border-t border-slate-700/70 space-y-3">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-extrabold text-[12px] text-slate-100">Cat &amp; Material Dinding</h4>
+                        <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                          {filteredWalls.length} pilihan
+                        </span>
+                      </div>
+                      <p className="text-[10.5px] text-slate-400 mt-1">
+                        {inspectedTarget?.obj && inspectedTarget.kind !== 'device'
+                          ? `Menerapkan ke: ${inspectedTarget.obj.name || 'Dinding terpilih'}`
+                          : 'Klik material untuk menerapkan ke semua dinding (atau pilih 1 dinding dulu).'}
+                      </p>
+                    </div>
+
+                    {wallCategories.map((cat) => (
+                      <div key={cat} className="space-y-1.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {cat}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {filteredWalls
+                            .filter((mat) => (mat.category || 'Lainnya') === cat)
+                            .map((mat) => {
+                              const isSelectedMat = activeWallPreset === mat.id;
+                              return (
+                                <button
+                                  key={mat.id}
+                                  type="button"
+                                  onClick={() => applyMaterialToSelectionOrAll(mat.id)}
+                                  className={`group flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer text-left ${
+                                    isSelectedMat
+                                      ? 'bg-primary-500/15 border-primary-500/50 text-primary-400 shadow-sm'
+                                      : 'bg-slate-800/70 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800 text-slate-200'
+                                  }`}
+                                >
+                                  <span
+                                    className="w-7 h-7 rounded-lg border border-black/15 shrink-0 shadow-inner"
+                                    style={{
+                                      backgroundColor: mat.swatch,
+                                      opacity: mat.opacity < 1 ? 0.55 : 1,
+                                      backgroundImage:
+                                        mat.texKind === 'wood'
+                                          ? 'repeating-linear-gradient(90deg, transparent, transparent 4px, rgba(0,0,0,0.16) 4px, rgba(0,0,0,0.16) 5px)'
+                                          : mat.opacity < 1
+                                            ? 'linear-gradient(135deg, rgba(255,255,255,0.45) 0%, transparent 55%, rgba(255,255,255,0.2) 100%)'
+                                            : undefined,
+                                    }}
+                                  />
+                                  <span className="text-[11px] font-bold leading-tight min-w-0 flex-1 line-clamp-2">
+                                    {mat.label}
+                                  </span>
+                                  {isSelectedMat && <Check size={12} className="text-primary-400 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         )}
       </div>
