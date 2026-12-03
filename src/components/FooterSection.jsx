@@ -17,9 +17,9 @@ export default function FooterSection({ lang = 'id', activeTheme }) {
     ],
     solutions: [
       { name: 'Smart Home & 3D Room', href: '#industri' },
-      { name: isId ? 'Gedung Komersial' : 'Commercial Building', href: '#industri' },
-      { name: isId ? 'Industri & Manufaktur' : 'Manufacturing', href: '#industri' },
-      { name: 'Smart City', href: '#industri' },
+      { name: isId ? 'Project IoT & Maker' : 'IoT Projects & Makers', href: '#industri' },
+      { name: isId ? 'Otomasi & Jadwal' : 'Automations & Schedules', href: '#features' },
+      { name: isId ? 'Telemetri ESP32 / Arduino' : 'ESP32 / Arduino Telemetry', href: '#connectivity' },
     ],
     company: [
       { name: 'FAQ', href: '#faq', isHash: true },

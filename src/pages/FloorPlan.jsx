@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Html, useCursor, RoundedBox, Environment, ContactShadows, TransformControls, Text, Line } from '@react-three/drei';
+import { OrbitControls, Html, useCursor, RoundedBox, Environment, Lightformer, ContactShadows, TransformControls, Text, Line } from '@react-three/drei';
 import {
   Box as BoxIcon, Info, Edit3, Check, X, MousePointerClick, Cpu, Activity, Power,
   Move, Maximize, RotateCcw, PlusSquare, Trash2, Save, MousePointer2, Eraser, Copy,
@@ -11,7 +11,7 @@ import {
   Ruler, Lightbulb, Pin, Settings, Search, Lock, Unlock, Palette, Sun, MapPin, Type, DoorOpen,
   Home, Menu, HelpCircle, SlidersHorizontal, Armchair, Heart, LayoutGrid
 } from 'lucide-react';
-import { devicesApi, mqttApi } from '../services/api';
+import { devicesApi, mqttApi, bucketsApi } from '../services/api';
 import { getUserScopedKey } from '../utils/dashboardPrefs';
 import Swal from 'sweetalert2';
 
@@ -21,33 +21,36 @@ import Swal from 'sweetalert2';
 export const WALL_MATERIALS = {
   matte_slate: {
     id: 'matte_slate',
-    label: 'Warm White Wall',
-    color: '#e6e4e0',
-    hoverColor: '#f1f0ec',
-    swatch: '#e6e4e0',
-    roughness: 0.65,
-    metalness: 0.04,
+    label: 'Architectural White',
+    color: '#f2f4f7',
+    hoverColor: '#ffffff',
+    swatch: '#f2f4f7',
+    roughness: 0.78,
+    metalness: 0.02,
     opacity: 1,
-  },
-  accent_espresso: {
-    id: 'accent_espresso',
-    label: 'Espresso Accent',
-    color: '#3d2622',
-    hoverColor: '#4f322d',
-    swatch: '#3d2622',
-    roughness: 0.58,
-    metalness: 0.05,
-    opacity: 1,
+    texKind: 'plaster',
   },
   concrete_white: {
     id: 'concrete_white',
     label: 'Soft Pearl Grey',
-    color: '#d6d9df',
-    hoverColor: '#e2e5eb',
-    swatch: '#d6d9df',
-    roughness: 0.55,
-    metalness: 0.05,
+    color: '#dfe3e8',
+    hoverColor: '#ebeef2',
+    swatch: '#dfe3e8',
+    roughness: 0.74,
+    metalness: 0.03,
     opacity: 1,
+    texKind: 'plaster',
+  },
+  warm_wood: {
+    id: 'warm_wood',
+    label: 'Warm Oak Panel',
+    color: '#d8b994',
+    hoverColor: '#e4c7a3',
+    swatch: '#b89068',
+    roughness: 0.52,
+    metalness: 0.04,
+    opacity: 1,
+    texKind: 'wood',
   },
   glass_frosted: {
     id: 'glass_frosted',
@@ -55,57 +58,549 @@ export const WALL_MATERIALS = {
     color: '#cbd5e1',
     hoverColor: '#e2e8f0',
     swatch: '#94a3b8',
-    roughness: 0.12,
-    metalness: 0.15,
-    opacity: 0.24,
+    roughness: 0.08,
+    metalness: 0.22,
+    opacity: 0.26,
+    texKind: 'none',
   },
   dark_obsidian: {
     id: 'dark_obsidian',
     label: 'Charcoal Slate',
-    color: '#475569',
-    hoverColor: '#64748b',
-    swatch: '#475569',
-    roughness: 0.5,
-    metalness: 0.12,
+    color: '#334155',
+    hoverColor: '#475569',
+    swatch: '#334155',
+    roughness: 0.62,
+    metalness: 0.08,
     opacity: 1,
+    texKind: 'plaster',
   },
-  warm_wood: {
-    id: 'warm_wood',
-    label: 'Warm Oak Panel',
-    color: '#b89068',
-    hoverColor: '#c9a178',
-    swatch: '#b89068',
-    roughness: 0.52,
-    metalness: 0.06,
+  accent_espresso: {
+    id: 'accent_espresso',
+    label: 'Espresso Accent',
+    color: '#462c27',
+    hoverColor: '#593933',
+    swatch: '#3d2622',
+    roughness: 0.64,
+    metalness: 0.04,
     opacity: 1,
+    texKind: 'plaster',
   },
 };
 
 export const FLOOR_MATERIALS = {
-  warm_oak: { id: 'warm_oak', label: 'Parket Kayu Oak', color: '#bfa074', lineColor: '#a8895e' },
-  light_birch: { id: 'light_birch', label: 'Kayu Birch Terang', color: '#d8c3a5', lineColor: '#c2ab8b' },
-  marble_cream: { id: 'marble_cream', label: 'Marmer Krem', color: '#e8e6e1', lineColor: '#d5d2cb' },
-  slate_tile: { id: 'slate_tile', label: 'Granit Abu Muda', color: '#cbd0d8', lineColor: '#b5bcc7' },
+  warm_oak: { id: 'warm_oak', label: 'Parket Kayu Oak', color: '#cea87b', lineColor: '#8d6438', roughness: 0.52, kind: 'wood' },
+  light_birch: { id: 'light_birch', label: 'Kayu Birch Terang', color: '#e2ceb2', lineColor: '#b59974', roughness: 0.5, kind: 'wood' },
+  marble_cream: { id: 'marble_cream', label: 'Marmer Krem', color: '#eeeae2', lineColor: '#cfc9be', roughness: 0.34, kind: 'tile' },
+  slate_tile: { id: 'slate_tile', label: 'Granit Abu Muda', color: '#cfd4dc', lineColor: '#9aa3b2', roughness: 0.44, kind: 'tile' },
 };
 
-function getWallMatProps(wall, isSelected, hovered, isLightMode = true) {
+/* ─────────────────────────────────────────────────────────────────────────
+   Procedural PBR Texture Engine (High-Res 1024px Oak Parquet, Marble,
+   Architectural Matte Plaster & Natural Timber — 0 External Asset Fetches)
+   ───────────────────────────────────────────────────────────────────────── */
+const _floorTexCache = {};
+let _plasterTexCache = null;
+let _woodGrainCache = null;
+
+function makePrng(seedInit) {
+  let seed = seedInit;
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+}
+
+function configureTexture(canvas, srgb = true, repeat = [1, 1]) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createTileableNoiseGrid(gridSize, rand) {
+  const arr = new Float32Array(gridSize * gridSize);
+  for (let i = 0; i < arr.length; i++) arr[i] = rand();
+  return (u, v) => {
+    const gx = ((u % 1) + 1) % 1 * gridSize;
+    const gy = ((v % 1) + 1) % 1 * gridSize;
+    const x0 = Math.floor(gx) % gridSize;
+    const y0 = Math.floor(gy) % gridSize;
+    const x1 = (x0 + 1) % gridSize;
+    const y1 = (y0 + 1) % gridSize;
+    const fx = gx - Math.floor(gx);
+    const fy = gy - Math.floor(gy);
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const a = arr[y0 * gridSize + x0];
+    const b = arr[y0 * gridSize + x1];
+    const c = arr[y1 * gridSize + x0];
+    const d = arr[y1 * gridSize + x1];
+    return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+  };
+}
+
+function getProceduralPlasterTextures() {
+  if (typeof document === 'undefined') return null;
+  if (_plasterTexCache) return _plasterTexCache;
+
+  const size = 512;
+  const colCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  colCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+  colCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+  const cCtx = colCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+  if (!cCtx || !bCtx || !rCtx) return null;
+
+  const cImg = cCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+  const rImg = rCtx.createImageData(size, size);
+
+  const rand = makePrng(9011);
+  // 3-octave seamless fBm for realistic Venetian / skim-coat architectural gypsum plaster
+  const nMacro = createTileableNoiseGrid(12, rand);
+  const nMid = createTileableNoiseGrid(36, rand);
+  const nFine = createTileableNoiseGrid(112, rand);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const u = x / size;
+      const v = y / size;
+
+      // Soft trowel clouds + fine mineral stucco grain
+      const macro = nMacro(u, v);
+      const mid = nMid(u + macro * 0.04, v - macro * 0.04);
+      const fine = nFine(u, v);
+      const micro = rand();
+      const plasterHeight = macro * 0.44 + mid * 0.32 + fine * 0.18 + micro * 0.06;
+
+      // High-key neutral mineral albedo so wall tint controls actual hue accurately
+      const colVal = Math.round(237 + plasterHeight * 18);
+      const bumpVal = Math.round(92 + plasterHeight * 72);
+      const roughVal = Math.round(186 + (1 - (macro * 0.6 + mid * 0.4)) * 38);
+
+      cImg.data[idx] = colVal;
+      cImg.data[idx + 1] = colVal;
+      cImg.data[idx + 2] = Math.max(0, colVal - 1);
+      cImg.data[idx + 3] = 255;
+
+      bImg.data[idx] = bumpVal;
+      bImg.data[idx + 1] = bumpVal;
+      bImg.data[idx + 2] = bumpVal;
+      bImg.data[idx + 3] = 255;
+
+      rImg.data[idx] = roughVal;
+      rImg.data[idx + 1] = roughVal;
+      rImg.data[idx + 2] = roughVal;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+
+  cCtx.putImageData(cImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  _plasterTexCache = {
+    map: configureTexture(colCanvas, true, [2, 1]),
+    bumpMap: configureTexture(bumpCanvas, false, [2, 1]),
+    roughnessMap: configureTexture(roughCanvas, false, [2, 1]),
+  };
+  return _plasterTexCache;
+}
+
+function getProceduralWoodGrainTextures() {
+  if (typeof document === 'undefined') return null;
+  if (_woodGrainCache) return _woodGrainCache;
+
+  const size = 512;
+  const colCanvas = document.createElement('canvas');
+  const tintCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  colCanvas.width = tintCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+  colCanvas.height = tintCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+  const cCtx = colCanvas.getContext('2d');
+  const tCtx = tintCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+  if (!cCtx || !tCtx || !bCtx || !rCtx) return null;
+
+  const cImg = cCtx.createImageData(size, size);
+  const tImg = tCtx.createImageData(size, size);
+  const bImg = bCtx.createImageData(size, size);
+  const rImg = rCtx.createImageData(size, size);
+
+  const rand = makePrng(3137);
+  const nWarp = createTileableNoiseGrid(12, rand);
+  const nFiber = createTileableNoiseGrid(64, rand);
+  const nPore = createTileableNoiseGrid(128, rand);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const u = x / size;
+      const v = y / size;
+
+      // Domain-warped natural oak growth rings + longitudinal wood fibers
+      const warp = nWarp(u, v) * 0.24 + nFiber(u * 0.5, v * 0.25) * 0.08;
+      const ringCoord = (u + warp) * 14 + Math.sin(v * Math.PI * 2) * 0.45;
+      const ringFrac = ringCoord - Math.floor(ringCoord);
+      // Asymmetric earlywood/latewood profile for natural timber look
+      const ringBand = Math.pow(Math.sin(ringFrac * Math.PI), 0.65);
+
+      const fineFiber = nFiber(u * 4, v * 0.6);
+      const poreSample = nPore(u * 6, v * 1.4);
+      const isPore = poreSample < 0.14 ? (0.14 - poreSample) * 2.4 : 0;
+      const tone = Math.max(0, Math.min(1, ringBand * 0.62 + fineFiber * 0.28 + 0.12 - isPore));
+
+      // Natural warm oak albedo
+      const r = Math.round(142 + tone * 68);
+      const g = Math.round(101 + tone * 54);
+      const b = Math.round(64 + tone * 40);
+
+      // High-key neutral tintable wood map (preserves wood grain for any user-selected door color)
+      const tv = Math.round(196 + tone * 58);
+
+      const bump = Math.round(98 + tone * 84 - isPore * 48);
+      const rough = Math.round(118 + (1 - tone) * 46 + isPore * 52);
+
+      cImg.data[idx] = r;
+      cImg.data[idx + 1] = g;
+      cImg.data[idx + 2] = b;
+      cImg.data[idx + 3] = 255;
+
+      tImg.data[idx] = tv;
+      tImg.data[idx + 1] = tv;
+      tImg.data[idx + 2] = tv;
+      tImg.data[idx + 3] = 255;
+
+      const bv = Math.max(0, Math.min(255, bump));
+      bImg.data[idx] = bv;
+      bImg.data[idx + 1] = bv;
+      bImg.data[idx + 2] = bv;
+      bImg.data[idx + 3] = 255;
+
+      const rv = Math.max(0, Math.min(255, rough));
+      rImg.data[idx] = rv;
+      rImg.data[idx + 1] = rv;
+      rImg.data[idx + 2] = rv;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+
+  cCtx.putImageData(cImg, 0, 0);
+  tCtx.putImageData(tImg, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  _woodGrainCache = {
+    map: configureTexture(colCanvas, true),
+    tintMap: configureTexture(tintCanvas, true),
+    bumpMap: configureTexture(bumpCanvas, false),
+    roughnessMap: configureTexture(roughCanvas, false),
+  };
+  return _woodGrainCache;
+}
+
+function getProceduralFloorTextures(presetId = 'warm_oak') {
+  if (typeof document === 'undefined') return null;
+  if (_floorTexCache[presetId]) return _floorTexCache[presetId];
+
+  const mat = FLOOR_MATERIALS[presetId] || FLOOR_MATERIALS.warm_oak;
+  const size = 1024;
+  const colCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  colCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+  colCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+  const cCtx = colCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+  if (!cCtx || !bCtx || !rCtx) return null;
+
+  if (mat.kind === 'tile') {
+    const isCream = presetId === 'marble_cream';
+    const baseRgb = isCream ? [240, 236, 228] : [202, 208, 217];
+    const rand = makePrng(isCream ? 5113 : 6221);
+    const nCloud = createTileableNoiseGrid(18, rand);
+    const nDetail = createTileableNoiseGrid(64, rand);
+
+    const cImg = cCtx.createImageData(size, size);
+    const bImg = bCtx.createImageData(size, size);
+    const rImg = rCtx.createImageData(size, size);
+
+    const tiles = 4;
+    const step = size / tiles;
+    const tileDelta = [];
+    for (let i = 0; i < tiles * tiles; i++) tileDelta.push((rand() - 0.5) * 9);
+
+    // Pixel-level mineral mottling + soft stone micro-relief + specular polish variation
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const idx = (y * size + x) * 4;
+        const tc = Math.min(tiles - 1, Math.floor(x / step));
+        const tr = Math.min(tiles - 1, Math.floor(y / step));
+        const td = tileDelta[tr * tiles + tc];
+
+        const u = x / size;
+        const v = y / size;
+        const cloud = nCloud(u + tc * 0.17, v + tr * 0.23);
+        const det = nDetail(u, v);
+        // Organic diagonal marble vein band using domain-warped sine ridge
+        const veinWave = Math.sin((u * 3.2 + v * 2.1 + cloud * 1.45 + det * 0.25) * Math.PI * 2);
+        const veinMask = Math.pow(Math.max(0, 1 - Math.abs(veinWave) * 4.5), 2.4);
+
+        const mottle = (cloud - 0.5) * 14 + (det - 0.5) * 6;
+        const veinDark = isCream ? veinMask * 38 : veinMask * 44;
+
+        cImg.data[idx] = Math.max(0, Math.min(255, Math.round(baseRgb[0] + td + mottle - veinDark)));
+        cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(baseRgb[1] + td + mottle - veinDark * (isCream ? 1.04 : 0.98))));
+        cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(baseRgb[2] + td + mottle - veinDark * (isCream ? 1.12 : 0.92))));
+        cImg.data[idx + 3] = 255;
+
+        const bv = Math.max(0, Math.min(255, Math.round(176 + (det - 0.5) * 16 - veinMask * 14)));
+        bImg.data[idx] = bv; bImg.data[idx + 1] = bv; bImg.data[idx + 2] = bv; bImg.data[idx + 3] = 255;
+
+        const baseRough = isCream ? 74 : 104;
+        const rv = Math.max(0, Math.min(255, Math.round(baseRough + (1 - cloud) * 20 + veinMask * 36)));
+        rImg.data[idx] = rv; rImg.data[idx + 1] = rv; rImg.data[idx + 2] = rv; rImg.data[idx + 3] = 255;
+      }
+    }
+
+    cCtx.putImageData(cImg, 0, 0);
+    bCtx.putImageData(bImg, 0, 0);
+    rCtx.putImageData(rImg, 0, 0);
+
+    // Delicate branching secondary mineral veins per tile
+    for (let r = 0; r < tiles; r++) {
+      for (let c = 0; c < tiles; c++) {
+        const tx = c * step;
+        const ty = r * step;
+        cCtx.save();
+        cCtx.beginPath();
+        cCtx.rect(tx + 2, ty + 2, step - 4, step - 4);
+        cCtx.clip();
+        for (let v = 0; v < 4; v++) {
+          let vx = tx + rand() * step;
+          let vy = ty + rand() * step;
+          cCtx.strokeStyle = isCream
+            ? `rgba(168, 155, 138, ${0.12 + rand() * 0.14})`
+            : `rgba(98, 110, 126, ${0.14 + rand() * 0.14})`;
+          cCtx.lineWidth = 0.8 + rand() * 1.8;
+          cCtx.beginPath();
+          cCtx.moveTo(vx, vy);
+          for (let seg = 0; seg < 6; seg++) {
+            const nx = vx + (rand() - 0.35) * 65;
+            const ny = vy + (rand() - 0.35) * 65;
+            cCtx.quadraticCurveTo((vx + nx) * 0.5 + (rand() - 0.5) * 18, (vy + ny) * 0.5, nx, ny);
+            vx = nx; vy = ny;
+          }
+          cCtx.stroke();
+        }
+        cCtx.restore();
+      }
+    }
+
+    // Crisp recessed grout lines across color, bump, and roughness maps
+    for (let i = 0; i <= tiles; i++) {
+      const p = i * step;
+      cCtx.strokeStyle = mat.lineColor;
+      cCtx.lineWidth = 3.2;
+      cCtx.beginPath(); cCtx.moveTo(p, 0); cCtx.lineTo(p, size); cCtx.stroke();
+      cCtx.beginPath(); cCtx.moveTo(0, p); cCtx.lineTo(size, p); cCtx.stroke();
+
+      bCtx.strokeStyle = 'rgb(36,36,36)';
+      bCtx.lineWidth = 4;
+      bCtx.beginPath(); bCtx.moveTo(p, 0); bCtx.lineTo(p, size); bCtx.stroke();
+      bCtx.beginPath(); bCtx.moveTo(0, p); bCtx.lineTo(size, p); bCtx.stroke();
+
+      rCtx.strokeStyle = 'rgb(232,232,232)';
+      rCtx.lineWidth = 4;
+      rCtx.beginPath(); rCtx.moveTo(p, 0); rCtx.lineTo(p, size); rCtx.stroke();
+      rCtx.beginPath(); rCtx.moveTo(0, p); rCtx.lineTo(size, p); rCtx.stroke();
+    }
+  } else {
+    // High-Res Seamless European Oak Hardwood Parquet (fBm Warped Grain + V-Groove AO + Satin Sheen)
+    const isBirch = presetId === 'light_birch';
+    const baseR = isBirch ? 225 : 204;
+    const baseG = isBirch ? 201 : 166;
+    const baseB = isBirch ? 168 : 122;
+
+    const cImg = cCtx.createImageData(size, size);
+    const bImg = bCtx.createImageData(size, size);
+    const rImg = rCtx.createImageData(size, size);
+
+    const cols = 8;
+    const rows = 4;
+    const plankW = size / cols;
+    const plankH = size / rows;
+    const staggers = [0, 0.37, 0.72, 0.19, 0.54, 0.86, 0.28, 0.63];
+
+    const rand = makePrng(isBirch ? 4129 : 8821);
+    const nWarp = createTileableNoiseGrid(20, rand);
+    const nFiber = createTileableNoiseGrid(96, rand);
+
+    const plankTone = [];
+    const plankWarmth = [];
+    const plankPhase = [];
+    const plankFreq = [];
+    const plankRough = [];
+    const plankKnotX = [];
+    const plankKnotY = [];
+    for (let c = 0; c < cols; c++) {
+      plankTone[c] = [];
+      plankWarmth[c] = [];
+      plankPhase[c] = [];
+      plankFreq[c] = [];
+      plankRough[c] = [];
+      plankKnotX[c] = [];
+      plankKnotY[c] = [];
+      for (let r = 0; r < rows + 2; r++) {
+        plankTone[c][r] = (rand() - 0.5) * 30;
+        plankWarmth[c][r] = (rand() - 0.5) * 10;
+        plankPhase[c][r] = rand() * Math.PI * 2;
+        plankFreq[c][r] = 22 + rand() * 20;
+        plankRough[c][r] = 104 + rand() * 36; // realistic satin varnish 0.41 - 0.55
+        plankKnotX[c][r] = rand() > 0.62 ? (0.2 + rand() * 0.6) : -10;
+        plankKnotY[c][r] = 0.2 + rand() * 0.6;
+      }
+    }
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const idx = (y * size + x) * 4;
+        const c = Math.min(cols - 1, Math.floor(x / plankW));
+        const lx = x - c * plankW;
+        const staggerPx = staggers[c] * plankH;
+        const sy = (y + staggerPx) % size;
+        const rIdx = Math.floor(sy / plankH) % rows;
+        const ly = sy - Math.floor(sy / plankH) * plankH;
+
+        const u = lx / plankW;
+        const v = ly / plankH;
+        const distEdgeX = Math.min(lx, plankW - lx);
+        const distEdgeY = Math.min(ly, plankH - ly);
+        const distSeam = Math.min(distEdgeX, distEdgeY);
+
+        // Domain-warped organic cathedral oak rings + subtle pin-knot deflection
+        const ph = plankPhase[c][rIdx];
+        const fq = plankFreq[c][rIdx];
+        const kx = plankKnotX[c][rIdx];
+        const ky = plankKnotY[c][rIdx];
+        const dxk = (u - kx) * 1.1;
+        const dyk = (v - ky) * 2.8;
+        const knotDist = Math.sqrt(dxk * dxk + dyk * dyk);
+        const knotPull = kx > 0 ? Math.exp(-knotDist * 7.5) * 1.4 : 0;
+        const knotDark = kx > 0 ? Math.exp(-knotDist * 13.5) * 38 : 0;
+
+        const fbmWarp = nWarp((x / size) * 2 + c * 0.31, (y / size) * 0.9 + rIdx * 0.27);
+        const fineFib = nFiber((x / size) * 5.5, (y / size) * 1.1);
+
+        const cathedral = Math.sin((u - 0.5) * (u - 0.5) * 18 + v * 6.5 + ph + fbmWarp * 2.2) * 0.5;
+        const streak = Math.sin((u + fbmWarp * 0.16) * fq + cathedral * 2.9 + knotPull * 4.5);
+        const grain = Math.max(0, Math.min(1, 0.5 + streak * 0.34 + (fineFib - 0.5) * 0.32));
+
+        // Realistic V-groove chamfer + subtle edge darkening (AO)
+        const chamfer = distSeam < 3.4 ? Math.pow((3.4 - distSeam) / 3.4, 1.35) : 0;
+        const edgeAO = distSeam < 8 ? ((8 - distSeam) / 8) * 10 : 0;
+
+        const toneShift = plankTone[c][rIdx];
+        const warmShift = plankWarmth[c][rIdx];
+        const grainShade = (grain - 0.5) * 28;
+
+        const rr = baseR + toneShift + warmShift + grainShade - knotDark - chamfer * 68 - edgeAO;
+        const gg = baseG + toneShift * 0.86 + warmShift * 0.4 + grainShade * 0.82 - knotDark * 0.85 - chamfer * 56 - edgeAO * 0.85;
+        const bb = baseB + toneShift * 0.68 - warmShift * 0.3 + grainShade * 0.64 - knotDark * 0.65 - chamfer * 42 - edgeAO * 0.7;
+
+        const bumpVal = 136 + grain * 48 - knotDark * 0.4 - chamfer * 108;
+        const roughVal = plankRough[c][rIdx] + (1 - grain) * 26 + chamfer * 96;
+
+        cImg.data[idx] = Math.max(0, Math.min(255, Math.round(rr)));
+        cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(gg)));
+        cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(bb)));
+        cImg.data[idx + 3] = 255;
+
+        const bv = Math.max(0, Math.min(255, Math.round(bumpVal)));
+        bImg.data[idx] = bv;
+        bImg.data[idx + 1] = bv;
+        bImg.data[idx + 2] = bv;
+        bImg.data[idx + 3] = 255;
+
+        const rv = Math.max(0, Math.min(255, Math.round(roughVal)));
+        rImg.data[idx] = rv;
+        rImg.data[idx + 1] = rv;
+        rImg.data[idx + 2] = rv;
+        rImg.data[idx + 3] = 255;
+      }
+    }
+
+    cCtx.putImageData(cImg, 0, 0);
+    bCtx.putImageData(bImg, 0, 0);
+    rCtx.putImageData(rImg, 0, 0);
+  }
+
+  const out = {
+    map: configureTexture(colCanvas, true),
+    bumpMap: configureTexture(bumpCanvas, false),
+    roughnessMap: configureTexture(roughCanvas, false),
+  };
+  _floorTexCache[presetId] = out;
+  return out;
+}
+
+function getWallMatProps(wall, isSelected, hovered) {
   const isGlass = wall?.type === 'glass_wall' || wall?.materialPreset === 'glass_frosted';
   const presetKey = isGlass ? 'glass_frosted' : (wall?.materialPreset || 'matte_slate');
   const preset = WALL_MATERIALS[presetKey] || WALL_MATERIALS.matte_slate;
-  const darkDefaultOverride = !isLightMode && !wall?.customColor && presetKey === 'matte_slate';
-  const baseColor = wall?.customColor || (darkDefaultOverride ? '#334155' : preset.color);
-  const hColor = wall?.customColor || (darkDefaultOverride ? '#475569' : preset.hoverColor);
+  const baseColor = wall?.customColor || preset.color;
+  const hColor = wall?.customColor || preset.hoverColor;
   const baseOpacity = wall?.opacity !== undefined ? wall.opacity : preset.opacity;
   const isTransparent = baseOpacity < 0.99;
 
+  const plasterTex = preset.texKind === 'plaster' ? getProceduralPlasterTextures() : null;
+  const woodTex = preset.texKind === 'wood' ? getProceduralWoodGrainTextures() : null;
+
+  const hasCustomWallColor = Boolean(wall?.customColor);
+  const activeMap = isSelected || isGlass
+    ? null
+    : (woodTex ? (hasCustomWallColor ? woodTex.tintMap : woodTex.map) : (plasterTex?.map || null));
+  const activeRoughMap = isGlass ? null : (woodTex?.roughnessMap || plasterTex?.roughnessMap || null);
+
   return {
     color: isSelected ? '#3b82f6' : (hovered ? hColor : baseColor),
-    roughness: preset.roughness,
+    map: activeMap,
+    bumpMap: isGlass ? null : (woodTex?.bumpMap || plasterTex?.bumpMap || null),
+    bumpScale: woodTex ? 0.018 : 0.012,
+    roughnessMap: activeRoughMap,
+    roughness: activeRoughMap ? 1 : preset.roughness,
     metalness: preset.metalness,
     transparent: isTransparent,
     opacity: baseOpacity,
     depthWrite: !isTransparent,
   };
+}
+
+function getWallCapColor(wall, isSelected) {
+  if (isSelected) return '#60a5fa';
+  const custom = wall?.customColor;
+  const presetKey = wall?.materialPreset || 'matte_slate';
+  if (!custom && (presetKey === 'matte_slate' || presetKey === 'concrete_white')) {
+    return '#ffffff';
+  }
+  const baseHex = custom || WALL_MATERIALS[presetKey]?.color || '#f1f3f5';
+  const c = new THREE.Color(baseHex);
+  c.lerp(new THREE.Color('#ffffff'), 0.22);
+  return `#${c.getHexString()}`;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -524,61 +1019,420 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
 /* ─────────────────────────────────────────────────────────────────────────
    Smart Device Node 
 ───────────────────────────────────────────────────────────────────────── */
-function SmartDeviceNode({ device, position, isEditMode, isSelected, onClick, onNodeClick, isCapturing }) {
-  const [hovered, setHovered] = useState(false);
-  const [showPopup, setShowPopup] = useState(false);
-  useCursor(hovered);
+const DEVICE_HUD_MODES = [
+  { id: 'badge', label: 'Minimal', desc: 'Kartu kaca ringkas seperti referensi 3D' },
+  { id: 'chart', label: 'Chart', desc: 'Grafik tren telemetri real-time' },
+  { id: 'gauge', label: 'Gauge', desc: 'Indikator ring melingkar' },
+  { id: 'metrics', label: 'Detail', desc: 'Semua metrik sensor' },
+  { id: 'switch', label: 'Saklar', desc: 'Widget tombol ON/OFF perangkat' },
+];
 
-  // Buat data dummy secara acak yang statis selama node ini hidup (hanya untuk demo)
-  const dummyMetrics = React.useMemo(() => {
-    // Sesuaikan dummy berdasarkan tipe atau berikan default
-    const isSensor = device.type?.toLowerCase().includes('sensor') || device.name?.toLowerCase().includes('sensor');
-    const isLight = device.type?.toLowerCase().includes('light') || device.name?.toLowerCase().includes('lampu');
-    
-    if (isSensor) {
-      return [
-        { label: 'Suhu', value: (22 + Math.random() * 8).toFixed(1) + ' °C' },
-        { label: 'Lembab', value: Math.floor(45 + Math.random() * 20) + ' %' },
-        { label: 'Baterai', value: Math.floor(60 + Math.random() * 40) + ' %' }
-      ];
-    } else if (isLight) {
-      return [
-        { label: 'Daya', value: Math.floor(8 + Math.random() * 12) + ' W' },
-        { label: 'Arus', value: (0.1 + Math.random() * 0.2).toFixed(2) + ' A' },
-        { label: 'Baterai', value: 'AC' }
-      ];
+const DEVICE_HUD_MAX_RADIUS = 3.0; // Radius maksimum 3 meter dari titik perangkat
+
+function clampDeviceHudOffset(offset) {
+  const rawX = Number(offset?.[0]) || 0;
+  const rawY = Number(offset?.[1]);
+  const rawZ = Number(offset?.[2]) || 0;
+  const dist = Math.hypot(rawX, rawZ);
+  let x = rawX;
+  let z = rawZ;
+  if (dist > DEVICE_HUD_MAX_RADIUS && dist > 0.0001) {
+    const scale = DEVICE_HUD_MAX_RADIUS / dist;
+    x = rawX * scale;
+    z = rawZ * scale;
+  }
+  const y = Number.isFinite(rawY) ? Math.max(0.4, Math.min(3.2, rawY)) : 1.35;
+  return [
+    Math.round(x * 100) / 100,
+    Math.round(y * 100) / 100,
+    Math.round(z * 100) / 100,
+  ];
+}
+
+function createDeviceWidget(type = 'badge', existingCount = 0) {
+  // Spread newly added widgets cleanly around the 3m circle so they never overlap
+  const presetPositions = [
+    [0, 1.35, 0],
+    [2.1, 1.35, 0],
+    [-2.1, 1.35, 0],
+    [0, 1.35, 2.1],
+    [0, 1.35, -2.1],
+    [1.8, 1.35, 1.8],
+    [-1.8, 1.35, -1.8],
+  ];
+  const rawPos = presetPositions[existingCount % presetPositions.length];
+  const offset = clampDeviceHudOffset(rawPos);
+  return {
+    id: `w_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    type,
+    title: '',
+    field: '', // '' = otomatis (sensor pertama / semua di mode Detail)
+    showName: true,
+    showStatus: true,
+    offset,
+  };
+}
+
+function normalizeSingleDeviceWidget(w, idx = 0) {
+  const validType = DEVICE_HUD_MODES.some((m) => m.id === w?.type) ? w.type : 'badge';
+  return {
+    id: w?.id || `w_init_${idx}`,
+    type: validType,
+    title: typeof w?.title === 'string' ? w.title : '',
+    field: typeof w?.field === 'string' ? w.field : '',
+    showName: w?.showName !== undefined ? Boolean(w.showName) : true,
+    showStatus: w?.showStatus !== undefined ? Boolean(w.showStatus) : true,
+    offset: clampDeviceHudOffset(w?.offset || [0, 1.35, 0]),
+  };
+}
+
+const DEFAULT_DEVICE_HUD_CONFIG = {
+  widgets: [
+    {
+      id: 'w_default',
+      type: 'badge',
+      title: '',
+      field: '',
+      showName: true,
+      showStatus: true,
+      offset: [0, 1.35, 0],
+    },
+  ],
+};
+
+function normalizeDeviceHudConfig(raw) {
+  if (!raw) {
+    return {
+      widgets: DEFAULT_DEVICE_HUD_CONFIG.widgets.map((w, i) => normalizeSingleDeviceWidget(w, i)),
+    };
+  }
+  if (typeof raw === 'string') {
+    return {
+      widgets: [normalizeSingleDeviceWidget({ id: 'w_default', type: raw }, 0)],
+    };
+  }
+  if (Array.isArray(raw.widgets)) {
+    return {
+      widgets: raw.widgets.map((w, i) => normalizeSingleDeviceWidget(w, i)),
+    };
+  }
+  // Migrate legacy single-widget v2 config
+  const migrated = [
+    normalizeSingleDeviceWidget({
+      id: 'w_default',
+      type: raw.displayMode || 'badge',
+      title: '',
+      field: Array.isArray(raw.selectedFields) && raw.selectedFields.length > 0 ? raw.selectedFields[0] : '',
+      showName: raw.showName,
+      showStatus: raw.showStatus,
+      offset: raw.offset || [0, 1.35, 0],
+    }, 0),
+  ];
+  if (raw.hasSwitchWidget) {
+    migrated.push(normalizeSingleDeviceWidget({
+      id: 'w_switch_migrated',
+      type: 'switch',
+      title: raw.switchLabel || 'Saklar',
+      offset: [1.2, 1.1, 0.4],
+    }, 1));
+  }
+  return { widgets: migrated };
+}
+
+function getDeviceAvailableMetrics(device, status) {
+  const items = [];
+  if (!device) return items;
+  try {
+    const popupWidgets = (device.data_buckets || []).flatMap((b) => {
+      let wArr = b.widgets || [];
+      if (typeof wArr === 'string') {
+        try { wArr = JSON.parse(wArr); } catch { wArr = []; }
+      }
+      return Array.isArray(wArr) ? wArr : [];
+    }).filter((w) => w?.config?.showIn3D === true || w?.config?.showIn3D === 'true' || w?.config?.showIn3D === 1);
+
+    if (popupWidgets.length > 0) {
+      for (const w of popupWidgets) {
+        const key = String(w.field || w.title || '');
+        if (!key) continue;
+        const rawVal = device.resources?.[w.field];
+        const numVal = rawVal !== undefined && rawVal !== null && rawVal !== '' ? parseFloat(rawVal) : NaN;
+        const unit = w.unit || '';
+        const displayValue = status && rawVal !== undefined && rawVal !== null && rawVal !== ''
+          ? `${rawVal}${unit ? unit : ''}`
+          : '-';
+        items.push({
+          key,
+          label: w.title || w.field,
+          rawNum: Number.isFinite(numVal) ? numVal : null,
+          displayValue,
+          unit,
+        });
+      }
+      return items;
     }
-    // Default / Saklar / Lainnya
-    return [
-      { label: 'Tegangan', value: Math.floor(215 + Math.random() * 10) + ' V' },
-      { label: 'Daya', value: Math.floor(10 + Math.random() * 100) + ' W' },
-      { label: 'Ping', value: Math.floor(15 + Math.random() * 50) + ' ms' }
-    ];
-  }, [device]);
+
+    const resourceEntries = Object.entries(device.resources || {}).filter(
+      ([k, v]) => v !== null && v !== undefined && v !== '' && typeof v !== 'object' && !k.startsWith('_')
+    );
+    for (const [key, val] of resourceEntries.slice(0, 8)) {
+      const lk = key.toLowerCase();
+      const unit = lk.includes('temp') || lk.includes('suhu') ? '°C'
+        : lk.includes('hum') || lk.includes('lembab') ? '%'
+        : lk.includes('volt') || lk.includes('tegangan') ? 'V'
+        : lk.includes('watt') || lk.includes('power') || lk.includes('daya') ? 'W'
+        : '';
+      const numVal = parseFloat(val);
+      items.push({
+        key,
+        label: key,
+        rawNum: Number.isFinite(numVal) ? numVal : null,
+        displayValue: status ? `${val}${unit}` : '-',
+        unit,
+      });
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return items;
+}
+
+const GLASS_HUD_STYLE = {
+  background: 'rgba(30, 39, 56, 0.80)',
+  backdropFilter: 'blur(14px)',
+  WebkitBackdropFilter: 'blur(14px)',
+  border: '1px solid rgba(255, 255, 255, 0.16)',
+  boxShadow: '0 12px 32px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+};
+
+function DeviceWidgetPositionPad({ offset, onChange, onReset }) {
+  const padRef = useRef(null);
+  const draggingRef = useRef(false);
+  const [dx, dy, dz] = clampDeviceHudOffset(offset);
+  const dist = Math.hypot(dx, dz);
+
+  const updateFromPointer = (clientX, clientY) => {
+    const el = padRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const radiusPx = rect.width / 2 - 10;
+    const nx = ((clientX - cx) / radiusPx) * DEVICE_HUD_MAX_RADIUS;
+    const nz = ((clientY - cy) / radiusPx) * DEVICE_HUD_MAX_RADIUS;
+    onChange(clampDeviceHudOffset([nx, dy, nz]));
+  };
+
+  const dotLeftPct = 50 + (dx / DEVICE_HUD_MAX_RADIUS) * 42;
+  const dotTopPct = 50 + (dz / DEVICE_HUD_MAX_RADIUS) * 42;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em]">
+          Posisi Widget (Radius 3m)
+        </span>
+        <button
+          type="button"
+          onClick={onReset}
+          className="px-1.5 py-0.5 rounded-md bg-slate-800/80 hover:bg-slate-700 text-[10px] font-medium text-slate-300 hover:text-white border border-slate-700/70 transition-colors cursor-pointer"
+          title="Kembalikan widget ke atas perangkat"
+        >
+          Tengah
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3">
+        {/* Interactive Circular 3m Radar Pad */}
+        <div
+          ref={padRef}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            draggingRef.current = true;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            updateFromPointer(e.clientX, e.clientY);
+          }}
+          onPointerMove={(e) => {
+            if (!draggingRef.current) return;
+            e.stopPropagation();
+            updateFromPointer(e.clientX, e.clientY);
+          }}
+          onPointerUp={(e) => {
+            draggingRef.current = false;
+            e.currentTarget.releasePointerCapture?.(e.pointerId);
+          }}
+          className="relative w-24 h-24 rounded-full bg-slate-950/75 border border-cyan-500/35 shrink-0 cursor-crosshair select-none touch-none overflow-hidden"
+          title="Klik atau seret titik biru untuk memindahkan widget dalam radius 3 meter"
+        >
+          {/* Concentric 1m, 2m, 3m rings + crosshair */}
+          <div className="absolute inset-[18%] rounded-full border border-cyan-400/15 pointer-events-none" />
+          <div className="absolute inset-[36%] rounded-full border border-cyan-400/15 pointer-events-none" />
+          <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/10 -translate-x-1/2 pointer-events-none" />
+          <div className="absolute top-1/2 left-0 right-0 h-px bg-white/10 -translate-y-1/2 pointer-events-none" />
+          {/* Device center pin */}
+          <div className="absolute left-1/2 top-1/2 w-2 h-2 rounded-full bg-slate-400 -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+          {/* Tether line from center to widget dot */}
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100">
+            <line x1="50" y1="50" x2={dotLeftPct} y2={dotTopPct} stroke="rgba(56,189,248,0.65)" strokeWidth="1.5" strokeDasharray="3 2" />
+          </svg>
+          {/* Draggable widget position dot */}
+          <div
+            className="absolute w-3.5 h-3.5 rounded-full bg-sky-400 border-2 border-white shadow-[0_0_10px_rgba(56,189,248,0.9)] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+            style={{ left: `${dotLeftPct}%`, top: `${dotTopPct}%` }}
+          />
+        </div>
+
+        {/* Live Coordinates + Height Slider */}
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="grid grid-cols-2 gap-1 text-[10px] font-mono tabular-nums">
+            <div className="px-1.5 py-1 rounded-md bg-slate-950/60 border border-slate-700/60 text-slate-300">
+              X <span className="text-sky-300 font-semibold">{dx.toFixed(1)}m</span>
+            </div>
+            <div className="px-1.5 py-1 rounded-md bg-slate-950/60 border border-slate-700/60 text-slate-300">
+              Z <span className="text-sky-300 font-semibold">{dz.toFixed(1)}m</span>
+            </div>
+          </div>
+          <div className="text-[10px] text-slate-400 flex items-center justify-between font-mono">
+            <span>Jarak</span>
+            <span className={dist >= 2.9 ? 'text-amber-400 font-semibold' : 'text-cyan-300 font-semibold'}>
+              {dist.toFixed(1)} / 3.0m
+            </span>
+          </div>
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <span>Tinggi (Y)</span>
+              <span className="font-mono text-slate-200">{dy.toFixed(1)}m</span>
+            </div>
+            <input
+              type="range"
+              min="0.4"
+              max="3.2"
+              step="0.1"
+              value={dy}
+              onChange={(e) => onChange(clampDeviceHudOffset([dx, parseFloat(e.target.value), dz]))}
+              className="w-full accent-sky-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SmartDeviceNode({
+  device,
+  position,
+  isEditMode,
+  isSelected,
+  onClick,
+  onNodeClick,
+  isCapturing,
+  hudConfig = DEFAULT_DEVICE_HUD_CONFIG,
+  onUpdateHudConfig = null,
+  orbitRef = null,
+  activeWidgetId = null,
+  onSelectWidget = null,
+  onRefreshDevices = null,
+}) {
+  const { camera, gl } = useThree();
+  const [hovered, setHovered] = useState(false);
+  const [draggingWidgetId, setDraggingWidgetId] = useState(null);
+  const [sendingSwitch, setSendingSwitch] = useState(false);
+  const [telemetryHistoryMap, setTelemetryHistoryMap] = useState({});
+  useCursor(hovered || Boolean(draggingWidgetId));
+
+  const cfg = React.useMemo(() => normalizeDeviceHudConfig(hudConfig), [hudConfig]);
+  const widgets = cfg.widgets || [];
+  const hasChartWidget = React.useMemo(() => widgets.some((w) => w.type === 'chart'), [widgets]);
 
   const status = device.status === 'online';
   const ripple1 = useRef();
   const ripple2 = useRef();
   const ripple3 = useRef();
-  
+  const nodeGroupRef = useRef();
+  const widgetsRef = useRef(widgets);
+  widgetsRef.current = widgets;
+
+  const allMetrics = React.useMemo(() => getDeviceAvailableMetrics(device, status), [device, status]);
+
+  // Pre-load real historical telemetry points from Data Buckets when a Chart widget is present
+  useEffect(() => {
+    if (!hasChartWidget || isCapturing) return;
+    const buckets = Array.isArray(device?.data_buckets) ? device.data_buckets : [];
+    const primaryBucketId = buckets[0]?.id;
+    if (!primaryBucketId) return;
+
+    let cancelled = false;
+    bucketsApi.records(primaryBucketId).then((res) => {
+      if (cancelled) return;
+      const rawList = Array.isArray(res.data) ? res.data : (res.data?.data || res.data?.records || []);
+      if (!Array.isArray(rawList) || rawList.length === 0) return;
+
+      // Sort chronologically (oldest -> newest) and take last 14 numeric points per field
+      const ordered = [...rawList].slice(-14);
+      const seeded = {};
+      for (const rec of ordered) {
+        const payload = rec?.payload || rec?.data || rec?.values || rec;
+        if (!payload || typeof payload !== 'object') continue;
+        for (const [k, v] of Object.entries(payload)) {
+          if (k === 'id' || k === 'bucket_id' || k === 'device_id' || k === 'created_at' || k === 'updated_at' || k === 'timestamp') continue;
+          const num = parseFloat(v);
+          if (!Number.isFinite(num)) continue;
+          if (!seeded[k]) seeded[k] = [];
+          seeded[k].push(num);
+        }
+      }
+      if (Object.keys(seeded).length > 0) {
+        setTelemetryHistoryMap((prev) => {
+          const merged = { ...prev };
+          for (const [k, arr] of Object.entries(seeded)) {
+            if (!merged[k] || merged[k].length < 2) {
+              merged[k] = arr.slice(-14);
+            }
+          }
+          return merged;
+        });
+      }
+    }).catch(() => {});
+
+    return () => { cancelled = true; };
+  }, [hasChartWidget, isCapturing, device?.id, device?.data_buckets?.[0]?.id]);
+
+  // Record rolling live telemetry samples per sensor field for Chart widgets
+  useEffect(() => {
+    if (!status || allMetrics.length === 0) return;
+    setTelemetryHistoryMap((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const m of allMetrics) {
+        if (m.rawNum === null || m.rawNum === undefined) continue;
+        const arr = prev[m.key] || [];
+        if (arr[arr.length - 1] !== m.rawNum || arr.length === 0) {
+          const updated = [...arr, m.rawNum];
+          next[m.key] = updated.length > 14 ? updated.slice(updated.length - 14) : updated;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [status, allMetrics]);
+
   useFrame(({ clock }) => {
     if (status) {
       const t = clock.elapsedTime;
       const speed = 1.0;
-      const maxScale = 4; // Bikin gelombang lebih besar
-      
+      const maxScale = 4;
+
       const p1 = (t * speed) % maxScale;
       if (ripple1.current) {
         ripple1.current.scale.setScalar(1 + p1);
         ripple1.current.material.opacity = Math.max(0, 0.3 * (1 - (p1 / maxScale)));
       }
-      
       const p2 = ((t * speed) + (maxScale / 3)) % maxScale;
       if (ripple2.current) {
         ripple2.current.scale.setScalar(1 + p2);
         ripple2.current.material.opacity = Math.max(0, 0.3 * (1 - (p2 / maxScale)));
       }
-      
       const p3 = ((t * speed) + (maxScale / 3 * 2)) % maxScale;
       if (ripple3.current) {
         ripple3.current.scale.setScalar(1 + p3);
@@ -590,42 +1444,98 @@ function SmartDeviceNode({ device, position, isEditMode, isSelected, onClick, on
   const handleClick = (e) => {
     e.stopPropagation();
     if (isEditMode) {
-      onClick(); 
+      onClick();
     } else {
-      setShowPopup(!showPopup);
       onNodeClick && onNodeClick();
     }
   };
 
-  const toggleDevice = async () => {
+  const toggleSwitchWidget = async (e) => {
+    e.stopPropagation();
+    if (sendingSwitch) return;
+    setSendingSwitch(true);
     const newStatus = status ? 'offline' : 'online';
     const topic = device.broker_config?.topic || `device/${device.id}/command`;
-    mqttApi.publish(topic, newStatus === 'online' ? 'ON' : 'OFF').catch(console.error);
+    try {
+      await mqttApi.publish(topic, newStatus === 'online' ? 'ON' : 'OFF');
+      if (onRefreshDevices) {
+        onRefreshDevices();
+        setTimeout(() => onRefreshDevices(), 1200);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSendingSwitch(false);
+    }
   };
 
-  const liveMetricLabel = React.useMemo(() => {
-    try {
-      const res = device?.resources || {};
-      const keys = Object.keys(res);
-      if (keys.length > 0) {
-        const k = keys[0];
-        const v = res[k];
-        if (v !== undefined && v !== null && v !== '') {
-          const unit = k.toLowerCase().includes('temp') || k.toLowerCase().includes('suhu') ? '°C'
-            : k.toLowerCase().includes('hum') || k.toLowerCase().includes('lembab') ? '%' : '';
-          return `${v}${unit}`;
-        }
+  const updateWidgetOffset = (widgetId, nextOffset) => {
+    if (!onUpdateHudConfig) return;
+    const clamped = clampDeviceHudOffset(nextOffset);
+    const nextWidgets = widgetsRef.current.map((w) =>
+      w.id === widgetId ? { ...w, offset: clamped } : w
+    );
+    onUpdateHudConfig(device.id, { widgets: nextWidgets });
+  };
+
+  // Direct HTML-card drag in 3D space (raycast onto horizontal plane at widget height, clamped <= 3m)
+  const startHtmlCardDrag = (e, widget) => {
+    if (!isEditMode || !onUpdateHudConfig || !nodeGroupRef.current || !gl?.domElement) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (onClick) onClick();
+    if (onSelectWidget) onSelectWidget(widget.id);
+
+    const [wx, wy, wz] = widget.offset;
+    const worldPos = new THREE.Vector3();
+    nodeGroupRef.current.getWorldPosition(worldPos);
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(worldPos.y + wy));
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const hit = new THREE.Vector3();
+
+    const intersectClient = (clientX, clientY) => {
+      const rect = gl.domElement.getBoundingClientRect();
+      ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.ray.intersectPlane(dragPlane, hit)) {
+        return nodeGroupRef.current.worldToLocal(hit.clone());
       }
-    } catch {}
-    return dummyMetrics?.[0]?.value?.replace(/\s+/g, '') || '24.5°C';
-  }, [device, dummyMetrics]);
+      return null;
+    };
+
+    const startLocal = intersectClient(e.clientX, e.clientY);
+    const grabOffsetX = startLocal ? startLocal.x - wx : 0;
+    const grabOffsetZ = startLocal ? startLocal.z - wz : 0;
+
+    setDraggingWidgetId(widget.id);
+    if (orbitRef?.current) orbitRef.current.enabled = false;
+
+    const onMove = (ev) => {
+      const curLocal = intersectClient(ev.clientX, ev.clientY);
+      if (!curLocal) return;
+      updateWidgetOffset(widget.id, [curLocal.x - grabOffsetX, wy, curLocal.z - grabOffsetZ]);
+    };
+
+    const onUp = () => {
+      setDraggingWidgetId(null);
+      if (orbitRef?.current) orbitRef.current.enabled = true;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
 
   return (
-    <group position={position}>
+    <group ref={nodeGroupRef} position={position}>
       {/* 3D Concentric Cyan Sonar Rings on Floor + Subtle Pulse Sphere */}
       {status && (
         <group position={[0, -0.35, 0]}>
-          {/* Static & pulsing floor rings like CAD reference */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
             <ringGeometry args={[0.36, 0.42, 40]} />
             <meshBasicMaterial color="#38bdf8" transparent opacity={0.55} side={2} depthWrite={false} />
@@ -656,8 +1566,28 @@ function SmartDeviceNode({ device, position, isEditMode, isSelected, onClick, on
           </mesh>
         </group>
       )}
-      
-      <mesh 
+
+      {/* 3-Meter Widget Placement Boundary Circle (Visible when device is selected or widget dragged in Edit Mode) */}
+      {(isSelected || Boolean(draggingWidgetId)) && isEditMode && !isCapturing && (
+        <group position={[0, -0.32, 0]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+            <ringGeometry args={[DEVICE_HUD_MAX_RADIUS - 0.04, DEVICE_HUD_MAX_RADIUS + 0.02, 72]} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.75} side={2} depthWrite={false} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
+            <circleGeometry args={[DEVICE_HUD_MAX_RADIUS, 72]} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.07} side={2} depthWrite={false} />
+          </mesh>
+          <Html position={[DEVICE_HUD_MAX_RADIUS, 0.08, 0]} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
+            <div className="px-2 py-0.5 rounded-full bg-slate-900/90 border border-sky-400/50 text-[9.5px] font-mono font-semibold text-sky-300 whitespace-nowrap shadow-md">
+              Area Widget 3m
+            </div>
+          </Html>
+        </group>
+      )}
+
+      {/* Main 3D Device Puck */}
+      <mesh
         onClick={handleClick}
         onPointerOver={() => setHovered(true)}
         onPointerOut={() => setHovered(false)}
@@ -668,8 +1598,8 @@ function SmartDeviceNode({ device, position, isEditMode, isSelected, onClick, on
         {isCapturing ? (
           <meshBasicMaterial color={status ? '#0ea5e9' : '#475569'} />
         ) : (
-          <meshStandardMaterial 
-            color={isSelected ? '#f59e0b' : (status ? '#38bdf8' : '#475569')} 
+          <meshStandardMaterial
+            color={isSelected ? '#f59e0b' : (status ? '#38bdf8' : '#475569')}
             emissive={isSelected ? '#f59e0b' : (status ? '#0ea5e9' : '#000000')}
             emissiveIntensity={status || isSelected ? 1.8 : 0}
             roughness={0.2}
@@ -678,13 +1608,13 @@ function SmartDeviceNode({ device, position, isEditMode, isSelected, onClick, on
         )}
       </mesh>
 
-      <Text 
-        position={[0, 0.1, 1.2]} 
+      <Text
+        position={[0, 0.1, 1.2]}
         rotation={[-Math.PI / 2, 0, 0]}
-        fontSize={0.8} 
-        color="#000000" 
-        anchorX="center" 
-        anchorY="middle" 
+        fontSize={0.8}
+        color="#000000"
+        anchorX="center"
+        anchorY="middle"
         fontWeight="bold"
         visible={isCapturing}
       >
@@ -700,137 +1630,348 @@ function SmartDeviceNode({ device, position, isEditMode, isSelected, onClick, on
         </mesh>
       )}
 
-      {!showPopup && (
-        <Html
-          position={[0, 0.35, 0]}
-          zIndexRange={[20, 0]}
-          pointerEvents={isEditMode ? 'none' : 'auto'}
-          style={{ pointerEvents: isEditMode ? 'none' : 'auto' }}
-        >
-          <div
-            onClick={(e) => {
-              if (!isEditMode) {
-                e.stopPropagation();
-                setShowPopup(true);
-                onNodeClick && onNodeClick();
-              }
-            }}
-            onMouseEnter={() => !isEditMode && setHovered(true)}
-            onMouseLeave={() => !isEditMode && setHovered(false)}
-            className={`flex flex-col items-center select-none ${isEditMode ? 'pointer-events-none' : 'pointer-events-auto cursor-pointer'}`}
-            style={{ transform: 'translate(-50%, -100%)', width: 'max-content' }}
-            title={!isEditMode ? 'Klik untuk melihat data sensor' : undefined}
-          >
-            <div className={`px-2.5 py-1 rounded-full backdrop-blur-md border font-bold text-[11px] whitespace-nowrap shadow-xl flex items-center gap-1.5 transition-all ${hovered ? 'bg-slate-950/95 border-cyan-400 text-white scale-105' : 'bg-slate-950/85 border-cyan-500/45 text-slate-100'}`}>
-              <span className={`w-2 h-2 rounded-full ${status ? 'bg-cyan-400 shadow-[0_0_6px_#22d3ee]' : 'bg-slate-500'}`} />
-              <span>{device.name}</span>
-              {status && (
-                <>
-                  <span className="text-slate-500">•</span>
-                  <span className="text-cyan-300 font-mono text-[10.5px]">{liveMetricLabel}</span>
-                </>
-              )}
-            </div>
-            <div className="w-px h-5 pointer-events-none" style={{ background: 'linear-gradient(to bottom, rgba(56,189,248,0.85), rgba(56,189,248,0.1))' }} />
-          </div>
-        </Html>
+      {/* ── MULTI-WIDGET FROSTED GLASS CARDS (Directly Draggable inside 3m Radius) ── */}
+      {!isCapturing && widgets.map((widget) => {
+        const [wx, wy, wz] = widget.offset;
+        const dist = Math.hypot(wx, wz);
+        const isWidgetActive = isSelected && (activeWidgetId === widget.id || (!activeWidgetId && widgets[0]?.id === widget.id));
+        const isDraggingThis = draggingWidgetId === widget.id;
 
-      )}
+        const targetMetric = widget.field
+          ? (allMetrics.find((m) => m.key === widget.field) || null)
+          : (allMetrics[0] || null);
+        const secondaryMetric = allMetrics.find((m) => m.key !== targetMetric?.key) || null;
+        const widgetMetrics = widget.field
+          ? allMetrics.filter((m) => m.key === widget.field)
+          : allMetrics;
 
+        const isTempMetric = Boolean(
+          targetMetric && (targetMetric.label.toLowerCase().includes('temp') || targetMetric.label.toLowerCase().includes('suhu') || targetMetric.unit.includes('C'))
+        );
 
-      {showPopup && !isEditMode && (
-        <Html position={[0, 0.8, 0]} center zIndexRange={[100, 10]}>
-          <div className="w-64 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-fade-in text-left">
-            <div className="flex justify-between items-center px-4 py-3 border-b border-slate-800 bg-slate-800/50">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-200 truncate">{device.name}</span>
-              <button type="button" onClick={(e) => { e.stopPropagation(); setShowPopup(false); }} className="text-slate-400 hover:text-slate-100 cursor-pointer"><X size={16} /></button>
-            </div>
-            <div className="p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-2.5 h-2.5 rounded-full ${status ? 'bg-emerald-500 animate-pulse' : 'bg-slate-600'}`} />
-                  <span className="text-sm font-semibold text-slate-200">{status ? 'Online' : 'Offline'}</span>
-                </div>
-                {device.type && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
-                    {device.type}
-                  </span>
+        const cardTitle = widget.title?.trim() || (widget.type === 'switch' ? 'Saklar' : device.name);
+        const primaryValueText = targetMetric
+          ? (status ? targetMetric.displayValue : '-')
+          : (widget.showStatus ? (status ? 'Online' : 'Offline') : '');
+
+        // Sparkline points for Chart widget
+        const hist = targetMetric ? (telemetryHistoryMap[targetMetric.key] || []) : [];
+        const pts = hist.length >= 2
+          ? hist
+          : (status && targetMetric?.rawNum !== null && targetMetric?.rawNum !== undefined
+              ? [targetMetric.rawNum * 0.96, targetMetric.rawNum * 0.99, targetMetric.rawNum * 0.97, targetMetric.rawNum * 1.01, targetMetric.rawNum]
+              : [42, 46, 44, 52, 49, 55, 51]);
+        const minV = Math.min(...pts);
+        const maxV = Math.max(...pts);
+        const spanV = Math.max(0.01, maxV - minV);
+        const coords = pts.map((val, i) => {
+          const x = pts.length === 1 ? 156 : (i / (pts.length - 1)) * 156;
+          const y = 38 - 5 - ((val - minV) / spanV) * 28;
+          return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+        });
+        const lineD = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]} ${p[1]}`).join(' ');
+        const areaD = `${lineD} L156 38 L0 38 Z`;
+        const lastPt = coords[coords.length - 1];
+
+        // Gauge percentage for Gauge widget
+        let gaugePct = 0;
+        if (status && targetMetric?.rawNum !== null && targetMetric?.rawNum !== undefined) {
+          const u = (targetMetric.unit || '').toLowerCase();
+          const val = targetMetric.rawNum;
+          gaugePct = u.includes('%')
+            ? Math.max(0, Math.min(100, val))
+            : u.includes('c')
+              ? Math.max(0, Math.min(100, ((val - 10) / 40) * 100))
+              : Math.max(8, Math.min(100, val));
+        }
+
+        const borderColor = isDraggingThis
+          ? 'rgba(245, 158, 11, 0.92)'
+          : isWidgetActive
+            ? 'rgba(56, 189, 248, 0.85)'
+            : 'rgba(255, 255, 255, 0.16)';
+
+        const canInteract = isEditMode || widget.type === 'switch';
+
+        return (
+          <React.Fragment key={widget.id}>
+            {/* Subtle 3D Tether Line from Device Node to Offset Widget */}
+            {(dist > 0.15 || (isSelected && isEditMode)) && (
+              <Line
+                points={[[0, 0.14, 0], [wx, Math.max(0.25, wy - 0.12), wz]]}
+                color={isDraggingThis ? '#f59e0b' : (isWidgetActive ? '#38bdf8' : '#94a3b8')}
+                lineWidth={isWidgetActive || isDraggingThis ? 1.6 : 1.05}
+                dashed
+                dashSize={0.14}
+                gapSize={0.09}
+                transparent
+                opacity={isWidgetActive || isDraggingThis ? 0.9 : 0.42}
+              />
+            )}
+
+            <Html
+              position={[wx, wy, wz]}
+              distanceFactor={13}
+              zIndexRange={isDraggingThis ? [60, 40] : [25, 0]}
+              pointerEvents={canInteract ? 'auto' : 'none'}
+              style={{ pointerEvents: canInteract ? 'auto' : 'none' }}
+            >
+              <div
+                onPointerDown={(e) => {
+                  if (isEditMode) {
+                    startHtmlCardDrag(e, widget);
+                  }
+                }}
+                className={`flex flex-col items-center select-none ${
+                  isEditMode
+                    ? (isDraggingThis ? 'cursor-grabbing scale-[1.03]' : 'cursor-grab hover:scale-[1.02]')
+                    : ''
+                } transition-transform duration-100`}
+                style={{ transform: 'translate(-50%, -100%)', width: 'max-content', touchAction: 'none' }}
+                title={isEditMode ? 'Seret widget untuk mengatur posisi (maks radius 3m)' : undefined}
+              >
+                {/* 1. Minimal Badge Widget */}
+                {widget.type === 'badge' && (
+                  <div
+                    className="rounded-2xl px-3.5 py-2 min-w-[114px] text-left transition-all"
+                    style={{ ...GLASS_HUD_STYLE, borderColor }}
+                  >
+                    {widget.showName && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12.5px] font-semibold text-white tracking-tight leading-snug whitespace-nowrap">
+                          {cardTitle}
+                        </span>
+                        {isEditMode && <Move size={10} className="text-sky-300/80 shrink-0" />}
+                      </div>
+                    )}
+                    {(widget.showStatus || targetMetric) && (
+                      <div className="flex items-center gap-1.5 mt-0.5 whitespace-nowrap">
+                        {widget.showStatus && (
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{
+                              backgroundColor: !status ? '#94a3b8' : (isTempMetric ? '#fb7185' : '#38bdf8'),
+                              boxShadow: status ? (isTempMetric ? '0 0 8px rgba(251,113,133,0.85)' : '0 0 8px rgba(56,189,248,0.85)') : 'none',
+                            }}
+                          />
+                        )}
+                        {primaryValueText && (
+                          <span className="text-[11.5px] font-medium text-slate-200 font-mono tabular-nums">
+                            {primaryValueText}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
-              </div>
-              
-              {/* Data Bucket Widgets / Live Telemetry Resources */}
-              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-700/50">
-                {(() => {
-                  let popupWidgets = [];
-                  try {
-                    popupWidgets = (device.data_buckets || []).flatMap(b => {
-                      let wArr = b.widgets || [];
-                      if (typeof wArr === 'string') {
-                        try { wArr = JSON.parse(wArr); } catch(e) { wArr = []; }
-                      }
-                      if (!Array.isArray(wArr)) wArr = [];
-                      return wArr;
-                    }).filter(w => w?.config?.showIn3D === true || w?.config?.showIn3D === 'true' || w?.config?.showIn3D === 1);
-                  } catch (e) {
-                    console.error("Error parsing popup widgets:", e);
-                  }
-                  
-                  if (popupWidgets.length > 0) {
-                    return popupWidgets.map((w, idx) => {
-                      const rawVal = device.resources?.[w.field] ?? '-';
-                      const displayValue = rawVal !== '-' ? `${rawVal} ${w.unit || ''}` : '-';
-                      return (
-                        <div key={idx} className="bg-slate-950/60 rounded-lg p-2.5 text-center border border-slate-800">
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 truncate">{w.title || w.field}</div>
-                          <div className="text-sm font-bold text-cyan-300 font-mono truncate">{status ? displayValue : '-'}</div>
-                        </div>
-                      );
-                    });
-                  }
 
-                  // Fallback ke telemetry live device.resources jika ada data masuk
-                  const resourceEntries = Object.entries(device.resources || {}).filter(
-                    ([k, v]) => v !== null && v !== undefined && v !== '' && typeof v !== 'object' && !k.startsWith('_')
-                  );
-                  if (resourceEntries.length > 0) {
-                    return resourceEntries.slice(0, 6).map(([key, val]) => {
-                      const lk = key.toLowerCase();
-                      const unit = lk.includes('temp') || lk.includes('suhu') ? '°C'
-                        : lk.includes('hum') || lk.includes('lembab') ? '%'
-                        : lk.includes('volt') || lk.includes('tegangan') ? 'V'
-                        : lk.includes('watt') || lk.includes('power') || lk.includes('daya') ? 'W'
-                        : '';
-                      return (
-                        <div key={key} className="bg-slate-950/60 rounded-lg p-2.5 text-center border border-slate-800">
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 truncate">{key}</div>
-                          <div className="text-sm font-bold text-cyan-300 font-mono truncate">{status ? `${val}${unit ? ` ${unit}` : ''}` : '-'}</div>
-                        </div>
-                      );
-                    });
-                  }
+                {/* 2. Chart Sparkline Widget */}
+                {widget.type === 'chart' && (
+                  <div
+                    className="rounded-2xl px-3.5 py-2.5 w-[186px] text-left transition-all"
+                    style={{ ...GLASS_HUD_STYLE, borderColor }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {widget.showStatus && (
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{
+                              backgroundColor: status ? '#38bdf8' : '#94a3b8',
+                              boxShadow: status ? '0 0 7px rgba(56,189,248,0.85)' : 'none',
+                            }}
+                          />
+                        )}
+                        {widget.showName && (
+                          <span className="text-[11.5px] font-semibold text-white truncate">{cardTitle}</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {primaryValueText && (
+                          <span className="text-[11px] font-semibold font-mono text-sky-300 tabular-nums">
+                            {primaryValueText}
+                          </span>
+                        )}
+                        {isEditMode && <Move size={10} className="text-sky-300/80" />}
+                      </div>
+                    </div>
+                    <svg viewBox="0 0 156 38" className="w-full h-9 overflow-visible">
+                      <defs>
+                        <linearGradient id={`grad-${device.id}-${widget.id}`} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={status ? '#38bdf8' : '#94a3b8'} stopOpacity="0.38" />
+                          <stop offset="100%" stopColor={status ? '#38bdf8' : '#94a3b8'} stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      <path d={areaD} fill={`url(#grad-${device.id}-${widget.id})`} />
+                      <path
+                        d={lineD}
+                        fill="none"
+                        stroke={status ? '#38bdf8' : '#94a3b8'}
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {lastPt && (
+                        <circle
+                          cx={lastPt[0]}
+                          cy={lastPt[1]}
+                          r="2.6"
+                          fill={status ? '#e0f2fe' : '#cbd5e1'}
+                          stroke={status ? '#38bdf8' : '#64748b'}
+                          strokeWidth="1.4"
+                        />
+                      )}
+                    </svg>
+                    <div className="flex items-center justify-between text-[9.5px] text-slate-300/90 mt-1 pt-1 border-t border-white/10">
+                      <span className="truncate">{targetMetric?.label || 'Telemetri'}</span>
+                      <span className="font-mono text-slate-200 truncate">
+                        {secondaryMetric && !widget.field ? `${secondaryMetric.label} ${secondaryMetric.displayValue}` : (widget.showStatus ? (status ? 'Live' : 'Offline') : '')}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
-                  // Tampilkan info jika benar-benar belum ada data
+                {/* 3. Radial Ring Gauge Widget */}
+                {widget.type === 'gauge' && (() => {
+                  const r = 16;
+                  const circ = 2 * Math.PI * r;
+                  const dashOffset = circ * (1 - gaugePct / 100);
                   return (
-                    <div className="col-span-2 bg-slate-950/50 rounded-lg p-3 text-center border border-slate-800">
-                      <div className="text-xs text-amber-400 mb-1 font-bold uppercase tracking-wider">Belum Ada Data Sensor</div>
-                      <div className="text-[10px] text-slate-400 leading-relaxed">Kirim data telemetri atau centang &quot;Tampilkan di 3D Room&quot; pada widget di Data Buckets.</div>
+                    <div
+                      className="rounded-2xl px-3 py-2 min-w-[154px] text-left transition-all"
+                      style={{ ...GLASS_HUD_STYLE, borderColor }}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
+                          <svg viewBox="0 0 40 40" className="w-10 h-10 -rotate-90">
+                            <circle cx="20" cy="20" r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3.5" />
+                            <circle
+                              cx="20"
+                              cy="20"
+                              r={r}
+                              fill="none"
+                              stroke={status ? (isTempMetric ? '#fb7185' : '#38bdf8') : '#64748b'}
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                              strokeDasharray={circ}
+                              strokeDashoffset={dashOffset}
+                            />
+                          </svg>
+                          <span className="absolute text-[9.5px] font-bold font-mono text-white tabular-nums">
+                            {status && targetMetric?.rawNum !== null && targetMetric?.rawNum !== undefined
+                              ? Math.round(targetMetric.rawNum)
+                              : '—'}
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            {widget.showName && (
+                              <div className="text-[12px] font-semibold text-white truncate leading-tight">{cardTitle}</div>
+                            )}
+                            {isEditMode && <Move size={10} className="text-sky-300/80 shrink-0" />}
+                          </div>
+                          {primaryValueText && (
+                            <div className="text-[11px] font-mono text-sky-300 mt-0.5 truncate">{primaryValueText}</div>
+                          )}
+                          <div className="text-[9.5px] text-slate-300/80 truncate">
+                            {targetMetric?.label || (widget.showStatus ? (status ? 'Online' : 'Offline') : '')}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   );
                 })()}
-              </div>
 
-              <button 
-                onClick={(e) => { e.stopPropagation(); toggleDevice(); }}
-                className={`w-full py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
-                  status ? 'bg-rose-500/10 text-rose-500 hover:bg-rose-500/20' : 'bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20'
-                }`}
-              >
-                <Power size={16} /> {status ? 'Matikan Perangkat' : 'Nyalakan Perangkat'}
-              </button>
-            </div>
-          </div>
-        </Html>
-      )}
+                {/* 4. Multi-Sensor Detail Widget */}
+                {widget.type === 'metrics' && (
+                  <div
+                    className="rounded-2xl px-3 py-2.5 min-w-[178px] text-left transition-all"
+                    style={{ ...GLASS_HUD_STYLE, borderColor }}
+                  >
+                    {(widget.showName || widget.showStatus) && (
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {widget.showStatus && (
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{
+                                backgroundColor: status ? '#34d399' : '#94a3b8',
+                                boxShadow: status ? '0 0 7px rgba(52,211,153,0.85)' : 'none',
+                              }}
+                            />
+                          )}
+                          {widget.showName && (
+                            <span className="text-[12px] font-semibold text-white truncate">{cardTitle}</span>
+                          )}
+                        </div>
+                        {isEditMode ? (
+                          <Move size={10} className="text-sky-300/80 shrink-0" />
+                        ) : (
+                          widget.showStatus && <span className="text-[9.5px] font-medium text-slate-300">{status ? 'Online' : 'Offline'}</span>
+                        )}
+                      </div>
+                    )}
+                    {widgetMetrics.length > 0 ? (
+                      <div className={`grid gap-1.5 ${widgetMetrics.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                        {widgetMetrics.slice(0, 6).map((m) => (
+                          <div key={m.key} className="rounded-xl px-2 py-1 bg-white/[0.06] border border-white/[0.08]">
+                            <div className="text-[9px] font-semibold text-slate-300/85 uppercase tracking-wider truncate">{m.label}</div>
+                            <div className="text-[11.5px] font-bold font-mono text-sky-300 tabular-nums truncate">{m.displayValue}</div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-[10.5px] text-slate-300/85">Belum ada data sensor</div>
+                    )}
+                  </div>
+                )}
+
+                {/* 5. Dedicated Switch Widget (ONLY place with ON/OFF control!) */}
+                {widget.type === 'switch' && (
+                  <div
+                    className="rounded-2xl px-3 py-2 min-w-[136px] text-left transition-all"
+                    style={{ ...GLASS_HUD_STYLE, borderColor }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="text-[11.5px] font-semibold text-white truncate">{cardTitle}</span>
+                      {isEditMode && <Move size={10} className="text-sky-300/80 shrink-0" />}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={sendingSwitch}
+                      onClick={(e) => {
+                        if (!isEditMode) toggleSwitchWidget(e);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all ${
+                        isEditMode ? 'pointer-events-none opacity-90' : (sendingSwitch ? 'opacity-60 cursor-wait' : 'cursor-pointer')
+                      } ${
+                        status
+                          ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100 hover:bg-emerald-500/35'
+                          : 'bg-white/[0.08] border-white/15 text-slate-200 hover:bg-white/[0.15]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <Power size={12} /> {sendingSwitch ? 'Mengirim...' : (status ? 'Aktif' : 'Mati')}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-mono ${status ? 'bg-emerald-400/30 text-white' : 'bg-white/10 text-slate-300'}`}>
+                        {status ? 'ON' : 'OFF'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Subtle vertical stem only when widget is directly centered above device */}
+                {dist <= 0.15 && (
+                  <div
+                    className="w-px h-3.5 pointer-events-none"
+                    style={{ background: 'linear-gradient(to bottom, rgba(255,255,255,0.42), rgba(255,255,255,0.03))' }}
+                  />
+                )}
+              </div>
+            </Html>
+          </React.Fragment>
+        );
+      })}
     </group>
   );
 }
@@ -843,13 +1984,14 @@ const WallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing = f
   const matRef = useRef();
   const capMatRef = useRef();
   const [hovered, setHovered] = useState(false);
-  const isLightMode = useIsLightMode();
   useCursor(hovered);
 
   const matProps = isCapturing
     ? { color: isSelected ? '#3b82f6' : '#4b5563', roughness: 0.92, metalness: 0.05, transparent: false, opacity: 1, depthWrite: true }
-    : getWallMatProps(wall, isSelected, hovered, isLightMode);
+    : getWallMatProps(wall, isSelected, hovered);
   const isGlass = wall?.type === 'glass_wall' || wall?.materialPreset === 'glass_frosted';
+  const capColor = getWallCapColor(wall, isSelected);
+  const isOpaque = (matProps.opacity ?? 1) >= 0.99;
 
   const setCombinedRef = (node) => {
     groupRef.current = node;
@@ -869,17 +2011,24 @@ const WallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing = f
     >
       <RoundedBox 
         args={[1, 1, 1]} 
-        radius={0.02} 
+        radius={0.014} 
         receiveShadow={!isCapturing}
         castShadow={!isGlass && !isCapturing}
       >
         <meshStandardMaterial ref={matRef} {...matProps} />
       </RoundedBox>
-      {/* Crisp architectural wall-top cap trim */}
+      {/* Crisp architectural cutaway wall-top cap */}
       {!isGlass && !isCapturing && (
-        <mesh position={[0, 0.502, 0]}>
-          <boxGeometry args={[1.004, 0.018, 1.02]} />
-          <meshStandardMaterial ref={capMatRef} color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} />
+        <mesh position={[0, 0.502, 0]} receiveShadow>
+          <boxGeometry args={[1.003, 0.018, 1.015]} />
+          <meshStandardMaterial ref={capMatRef} color={capColor} roughness={0.42} transparent={!isOpaque} opacity={matProps.opacity} />
+        </mesh>
+      )}
+      {/* Subtle architectural baseboard skirting along floor */}
+      {!isGlass && !isCapturing && isOpaque && (
+        <mesh position={[0, -0.478, 0]} receiveShadow>
+          <boxGeometry args={[1.002, 0.042, 1.06]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.48} metalness={0.02} />
         </mesh>
       )}
     </group>
@@ -1373,6 +2522,8 @@ const CustomGroupBlock = React.forwardRef(({ wall, isSelected, onClick, selected
           ...child,
           materialPreset: child.materialPreset || wall.materialPreset,
           customColor: child.customColor || wall.customColor,
+          doorColor: child.doorColor || wall.doorColor,
+          frameColor: child.frameColor || wall.frameColor,
         };
 
         if (child.type === 'furniture') {
@@ -1592,7 +2743,28 @@ function getWallWindowsLayout(wall) {
     solidSegments.push({ start: cursor, end: 0.5, width: tailW, center: (cursor + 0.5) / 2 });
   }
 
-  return { count, winLocalW, windows, solidSegments };
+  // Merge adjacent touching windows into a single unified architectural frame span
+  const mergedWindows = [];
+  for (const win of windows) {
+    const prev = mergedWindows[mergedWindows.length - 1];
+    if (prev && win.leftEdge - prev.rightEdge <= 0.012) {
+      prev.rightEdge = Math.max(prev.rightEdge, win.rightEdge);
+      prev.winW = prev.rightEdge - prev.leftEdge;
+      prev.centerX = (prev.leftEdge + prev.rightEdge) / 2;
+      prev.mergedCount += 1;
+    } else {
+      mergedWindows.push({
+        index: win.index,
+        centerX: win.centerX,
+        winW: win.winW,
+        leftEdge: win.leftEdge,
+        rightEdge: win.rightEdge,
+        mergedCount: 1,
+      });
+    }
+  }
+
+  return { count, winLocalW, windows, mergedWindows, solidSegments };
 }
 
 function getWindowLayout(wall) {
@@ -2096,20 +3268,356 @@ function BlueprintWindowSymbol({ centerX, winW }) {
   );
 }
 
+export const DOOR_STYLES = [
+  { id: 'wood', label: 'Kayu Solid', desc: 'Daun pintu kayu oak solid penuh' },
+  { id: 'wood_glass', label: 'Kayu + Kaca', desc: 'Pintu kayu dengan kaca tembus pandang di tengah' },
+  { id: 'wood_grid', label: 'Kayu + Grid', desc: 'Pintu kayu dengan kaca tengah bermotif sekat kotak' },
+  { id: 'glass', label: 'Kaca Penuh', desc: 'Pintu kaca transparan penuh berbingkai hitam tipis' },
+  { id: 'white', label: 'Putih Minimalis', desc: 'Pintu interior putih bersih minimalis' },
+];
+
+const DOOR_COLOR_PRESETS = [
+  { id: 'oak', label: 'Oak Natural', color: '#c49a6c' },
+  { id: 'teak', label: 'Jati Hangat', color: '#8f5b34' },
+  { id: 'walnut', label: 'Dark Walnut', color: '#543827' },
+  { id: 'espresso', label: 'Espresso', color: '#2f211a' },
+  { id: 'white', label: 'Putih Matte', color: '#f8fafc' },
+  { id: 'cream', label: 'Krem Hangat', color: '#e8dfd1' },
+  { id: 'sage', label: 'Hijau Sage', color: '#5f7367' },
+  { id: 'charcoal', label: 'Charcoal', color: '#262b33' },
+];
+
+const FRAME_COLOR_PRESETS = [
+  { id: 'black', label: 'Hitam Matte', color: '#242830' },
+  { id: 'white', label: 'Putih Bersih', color: '#f8fafc' },
+  { id: 'silver', label: 'Aluminium Silver', color: '#94a3b8' },
+  { id: 'bronze', label: 'Bronze Gelap', color: '#4a3b32' },
+  { id: 'oak', label: 'Kayu Oak', color: '#a87d51' },
+  { id: 'champagne', label: 'Champagne Gold', color: '#b89f78' },
+  { id: 'graphite', label: 'Abu Grafit', color: '#475569' },
+];
+
+function shadeHexColor(hex, towardHex, amount) {
+  try {
+    const c = new THREE.Color(hex);
+    c.lerp(new THREE.Color(towardHex), amount);
+    return `#${c.getHexString()}`;
+  } catch {
+    return hex;
+  }
+}
+
+function InspectorColorPicker({ label, value, fallbackValue = '#242830', presets = [], onChange, onReset, isCustom = false, title = 'Pilih warna bebas' }) {
+  const effectiveHex = value || fallbackValue;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em]">
+          {label}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {isCustom && onReset && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="px-1.5 py-0.5 rounded-md bg-slate-800/80 hover:bg-slate-700 text-[10px] font-medium text-slate-300 hover:text-white border border-slate-700/70 transition-colors cursor-pointer"
+              title="Kembalikan warna default"
+            >
+              Reset
+            </button>
+          )}
+          <label
+            className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/60 hover:bg-slate-800 border border-slate-700/70 cursor-pointer transition-colors"
+            title={title}
+          >
+            <span
+              className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+              style={{ backgroundColor: effectiveHex }}
+            />
+            <span className="text-[10px] font-mono uppercase text-slate-300 tracking-tight">
+              {String(effectiveHex).slice(0, 7)}
+            </span>
+            <input
+              type="color"
+              value={effectiveHex}
+              onChange={(e) => onChange(e.target.value)}
+              className="sr-only"
+            />
+          </label>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {presets.map((preset) => {
+          const swatchCol = preset.color || preset.swatch;
+          const isAct = value
+            ? value.toLowerCase() === swatchCol.toLowerCase()
+            : (!isCustom && effectiveHex.toLowerCase() === swatchCol.toLowerCase());
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => onChange(swatchCol, preset)}
+              className={`relative w-6 h-6 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center ${
+                isAct
+                  ? 'ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 scale-105'
+                  : 'ring-1 ring-inset ring-white/20 hover:scale-110'
+              }`}
+              style={{ backgroundColor: swatchCol }}
+              title={preset.label}
+            >
+              {isAct && (
+                <span className="w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_4px_rgba(0,0,0,0.85)]" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function DoorLeaf3D({ position = [0, 0, 0], leafW, leafH, wallW = 1, doorStyle = 'wood', doorColor = null, frameColor = null, handleSide = 1, finalOpacity = 1 }) {
+  const handleX = handleSide * (leafW * 0.37);
+  const handleBarW = Math.max(0.007, 0.095 / wallW);
+  const woodTex = React.useMemo(
+    () => (doorStyle !== 'glass' && doorStyle !== 'white' ? getProceduralWoodGrainTextures() : null),
+    [doorStyle]
+  );
+
+  // 1. Full Transparent Glass Door (Slim Frame + Clear Glass + Vertical Stainless Pull Handle)
+  if (doorStyle === 'glass') {
+    const stileW = Math.max(0.006, Math.min(leafW * 0.1, 0.055 / wallW));
+    const railH = Math.max(0.025, leafH * 0.045);
+    const innerW = Math.max(0.01, leafW - stileW * 2);
+    const innerH = Math.max(0.05, leafH - railH * 2);
+    const pullW = Math.max(0.005, 0.032 / wallW);
+    const glassFrameCol = doorColor || frameColor || '#242830';
+    return (
+      <group position={position}>
+        {/* Top & bottom slim rails */}
+        <mesh position={[0, leafH / 2 - railH / 2, 0]} castShadow>
+          <boxGeometry args={[leafW, railH, 0.22]} />
+          <meshStandardMaterial color={glassFrameCol} roughness={0.38} metalness={0.48} />
+        </mesh>
+        <mesh position={[0, -leafH / 2 + railH / 2, 0]} castShadow>
+          <boxGeometry args={[leafW, railH, 0.22]} />
+          <meshStandardMaterial color={glassFrameCol} roughness={0.38} metalness={0.48} />
+        </mesh>
+        {/* Left & right slim stiles */}
+        <mesh position={[-leafW / 2 + stileW / 2, 0, 0]} castShadow>
+          <boxGeometry args={[stileW, leafH, 0.22]} />
+          <meshStandardMaterial color={glassFrameCol} roughness={0.38} metalness={0.48} />
+        </mesh>
+        <mesh position={[leafW / 2 - stileW / 2, 0, 0]} castShadow>
+          <boxGeometry args={[stileW, leafH, 0.22]} />
+          <meshStandardMaterial color={glassFrameCol} roughness={0.38} metalness={0.48} />
+        </mesh>
+        {/* See-through tempered glass leaf */}
+        <mesh>
+          <boxGeometry args={[innerW, innerH, 0.09]} />
+          <meshStandardMaterial
+            color="#dbeafe"
+            transparent
+            opacity={0.25 * finalOpacity}
+            roughness={0.05}
+            metalness={0.28}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Vertical brushed stainless pull bar handle (both sides) */}
+        <mesh position={[handleSide * (leafW * 0.34), -0.02, 0]}>
+          <boxGeometry args={[pullW, leafH * 0.26, 0.36]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.22} metalness={0.85} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 2. Wooden Door with Center Vision Glass ('wood_glass' or 'wood_grid')
+  if (doorStyle === 'wood_glass' || doorStyle === 'wood_grid') {
+    const stileW = Math.max(0.012, leafW * 0.21);
+    const topRailH = leafH * 0.14;
+    const botRailH = leafH * 0.25;
+    const innerW = Math.max(0.02, leafW - stileW * 2);
+    const glassH = Math.max(0.08, leafH - topRailH - botRailH);
+    const glassCenterY = (botRailH - topRailH) / 2;
+    const beadT = Math.max(0.004, 0.022 / wallW);
+    const hasCustomDoorCol = Boolean(doorColor);
+    const woodMainCol = hasCustomDoorCol ? doorColor : (woodTex ? '#ebd9c3' : '#9e7650');
+    const woodPanelCol = hasCustomDoorCol ? shadeHexColor(doorColor, '#ffffff', 0.1) : (woodTex ? '#f5e7d5' : '#ab835c');
+    const beadCol = frameColor || (hasCustomDoorCol ? shadeHexColor(doorColor, '#000000', 0.28) : '#5c3e24');
+    const woodMap = woodTex ? (hasCustomDoorCol ? woodTex.tintMap : woodTex.map) : null;
+    const woodRoughMap = woodTex?.roughnessMap || null;
+
+    return (
+      <group position={position}>
+        {/* Left & right solid wood stiles */}
+        <mesh position={[-leafW / 2 + stileW / 2, 0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[stileW, leafH, 0.2]} />
+          <meshStandardMaterial
+            color={woodMainCol}
+            map={woodMap}
+            bumpMap={woodTex?.bumpMap || null}
+            bumpScale={woodTex ? 0.014 : 0}
+            roughnessMap={woodRoughMap}
+            roughness={woodRoughMap ? 1 : 0.52}
+            metalness={0.04}
+          />
+        </mesh>
+        <mesh position={[leafW / 2 - stileW / 2, 0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[stileW, leafH, 0.2]} />
+          <meshStandardMaterial
+            color={woodMainCol}
+            map={woodMap}
+            bumpMap={woodTex?.bumpMap || null}
+            bumpScale={woodTex ? 0.014 : 0}
+            roughnessMap={woodRoughMap}
+            roughness={woodRoughMap ? 1 : 0.52}
+            metalness={0.04}
+          />
+        </mesh>
+        {/* Top header rail & bottom kick rail */}
+        <mesh position={[0, leafH / 2 - topRailH / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[innerW + 0.002, topRailH, 0.2]} />
+          <meshStandardMaterial
+            color={woodMainCol}
+            map={woodMap}
+            bumpMap={woodTex?.bumpMap || null}
+            bumpScale={woodTex ? 0.014 : 0}
+            roughnessMap={woodRoughMap}
+            roughness={woodRoughMap ? 1 : 0.52}
+            metalness={0.04}
+          />
+        </mesh>
+        <mesh position={[0, -leafH / 2 + botRailH / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[innerW + 0.002, botRailH, 0.2]} />
+          <meshStandardMaterial
+            color={woodMainCol}
+            map={woodMap}
+            bumpMap={woodTex?.bumpMap || null}
+            bumpScale={woodTex ? 0.014 : 0}
+            roughnessMap={woodRoughMap}
+            roughness={woodRoughMap ? 1 : 0.52}
+            metalness={0.04}
+          />
+        </mesh>
+        {/* Subtle recessed wood kick-panel detail on bottom rail */}
+        <mesh position={[0, -leafH / 2 + botRailH / 2, 0]}>
+          <boxGeometry args={[innerW * 0.84, botRailH * 0.64, 0.22]} />
+          <meshStandardMaterial
+            color={woodPanelCol}
+            map={woodMap}
+            bumpMap={woodTex?.bumpMap || null}
+            bumpScale={woodTex ? 0.011 : 0}
+            roughnessMap={woodRoughMap}
+            roughness={woodRoughMap ? 1 : 0.5}
+            metalness={0.04}
+          />
+        </mesh>
+        {/* Inner glazing bead framing the center glass */}
+        <mesh position={[0, glassCenterY + glassH / 2 - 0.008, 0]}>
+          <boxGeometry args={[innerW, 0.016, 0.23]} />
+          <meshStandardMaterial color={beadCol} roughness={0.48} />
+        </mesh>
+        <mesh position={[0, glassCenterY - glassH / 2 + 0.008, 0]}>
+          <boxGeometry args={[innerW, 0.016, 0.23]} />
+          <meshStandardMaterial color={beadCol} roughness={0.48} />
+        </mesh>
+        {/* Optional French Cross-Grid Mullions */}
+        {doorStyle === 'wood_grid' && (
+          <>
+            <mesh position={[0, glassCenterY, 0]}>
+              <boxGeometry args={[beadT, glassH, 0.16]} />
+              <meshStandardMaterial color={beadCol} roughness={0.48} />
+            </mesh>
+            {[-glassH / 6, glassH / 6].map((gy, gi) => (
+              <mesh key={gi} position={[0, glassCenterY + gy, 0]}>
+                <boxGeometry args={[innerW, 0.014, 0.16]} />
+                <meshStandardMaterial color={beadCol} roughness={0.48} />
+              </mesh>
+            ))}
+          </>
+        )}
+        {/* True See-Through Center Vision Glass Pane (look into / out of room) */}
+        <mesh position={[0, glassCenterY, 0]}>
+          <boxGeometry args={[innerW, glassH, 0.08]} />
+          <meshStandardMaterial
+            color="#dbeafe"
+            transparent
+            opacity={0.24 * finalOpacity}
+            roughness={0.06}
+            metalness={0.28}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Brushed Steel Lever Handle mounted on solid wood lock stile */}
+        <mesh position={[handleSide * (leafW / 2 - stileW * 0.52), -0.05, 0]}>
+          <boxGeometry args={[handleBarW, 0.022, 0.38]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.25} metalness={0.78} />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 3. Flush Minimalist White Door ('white') or Solid Natural Oak Wood Door ('wood')
+  const isWhite = doorStyle === 'white';
+  const hasCustomDoorCol = Boolean(doorColor);
+  const mainCol = isWhite
+    ? (doorColor || '#f8fafc')
+    : (hasCustomDoorCol ? doorColor : (woodTex ? '#ebd9c3' : '#9e7650'));
+  const panelCol = isWhite
+    ? (doorColor ? shadeHexColor(doorColor, '#000000', 0.06) : '#edf1f6')
+    : (hasCustomDoorCol ? shadeHexColor(doorColor, '#ffffff', 0.1) : (woodTex ? '#f5e7d5' : '#a9815a'));
+  const woodMap = !isWhite && woodTex ? (hasCustomDoorCol ? woodTex.tintMap : woodTex.map) : null;
+  const woodRoughMap = !isWhite ? (woodTex?.roughnessMap || null) : null;
+
+  return (
+    <group position={position}>
+      <RoundedBox args={[leafW, leafH, 0.2]} radius={0.004} castShadow receiveShadow>
+        <meshStandardMaterial
+          color={mainCol}
+          map={woodMap}
+          bumpMap={isWhite ? null : (woodTex?.bumpMap || null)}
+          bumpScale={!isWhite && woodTex ? 0.014 : 0}
+          roughnessMap={woodRoughMap}
+          roughness={woodRoughMap ? 1 : (isWhite ? 0.46 : 0.52)}
+          metalness={0.03}
+        />
+      </RoundedBox>
+      <mesh>
+        <boxGeometry args={[leafW * 0.72, leafH * 0.82, 0.22]} />
+        <meshStandardMaterial
+          color={panelCol}
+          map={woodMap}
+          bumpMap={isWhite ? null : (woodTex?.bumpMap || null)}
+          bumpScale={!isWhite && woodTex ? 0.011 : 0}
+          roughnessMap={woodRoughMap}
+          roughness={woodRoughMap ? 1 : (isWhite ? 0.44 : 0.5)}
+          metalness={0.03}
+        />
+      </mesh>
+      <mesh position={[handleX, -0.04, 0]}>
+        <boxGeometry args={[handleBarW, 0.022, 0.38]} />
+        <meshStandardMaterial color={isWhite ? '#94a3b8' : '#cbd5e1'} roughness={0.25} metalness={0.78} />
+      </mesh>
+    </group>
+  );
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
    Door, Window & Architectural Structure 3D Block
 ───────────────────────────────────────────────────────────────────────── */
 const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing }, ref) => {
   const [hovered, setHovered] = useState(false);
-  const isLightMode = useIsLightMode();
   const localGroupRef = useRef();
   useCursor(hovered);
 
   const rawMatProps = isCapturing
     ? { color: isSelected ? '#3b82f6' : '#4b5563', roughness: 0.92, metalness: 0.05, opacity: 1, transparent: false }
-    : getWallMatProps(wall, isSelected, hovered, isLightMode);
+    : getWallMatProps(wall, isSelected, hovered);
   const finalOpacity = rawMatProps.opacity ?? 1;
   const isTransparent = rawMatProps.transparent || finalOpacity < 0.99;
+  const capColor = getWallCapColor(wall, isSelected);
   const matProps = {
     ...rawMatProps,
     transparent: isTransparent,
@@ -2128,9 +3636,10 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
   const DOOR_WORLD_H = 0.7; // lintel height ratio
   const wallW = wall.scale?.[0] || 1;
   const wallH = wall.scale?.[1] || 1;
+  const winFrameColor = wall.frameColor || '#242830';
 
   if (wall.type === 'window_wall') {
-    const { windows, solidSegments } = getWallWindowsLayout(wall);
+    const { mergedWindows, solidSegments } = getWallWindowsLayout(wall);
     const sillH = 0.28;
     const lintelH = 0.22;
     const glassH = 1 - sillH - lintelH;
@@ -2146,39 +3655,102 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
         onPointerOut={() => setHovered(false)}
       >
         {solidSegments.map((seg, i) => (
-          <RoundedBox key={`solid-${i}`} position={[seg.center, 0, 0]} args={[seg.width, 1, 1]} radius={0.01} receiveShadow castShadow>
-            <meshStandardMaterial {...matProps} />
-          </RoundedBox>
-        ))}
-        {windows.map((win) => (
-          <React.Fragment key={`win-${win.index}`}>
-            {/* Bottom sill */}
-            {!isCapturing && (
-              <RoundedBox position={[win.centerX, -0.5 + sillH / 2, 0]} args={[win.winW, sillH, 1]} radius={0.01} receiveShadow castShadow>
-                <meshStandardMaterial {...matProps} />
-              </RoundedBox>
-            )}
-            {/* Top lintel */}
-            {!isCapturing && (
-              <RoundedBox position={[win.centerX, 0.5 - lintelH / 2, 0]} args={[win.winW, lintelH, 1]} radius={0.01} receiveShadow castShadow>
-                <meshStandardMaterial {...matProps} />
-              </RoundedBox>
-            )}
-            {/* Translucent glass pane (3D) or 2D Architectural Blueprint Window (Export) */}
-            {isCapturing ? (
-              <BlueprintWindowSymbol centerX={win.centerX} winW={win.winW} />
-            ) : (
-              <RoundedBox position={[win.centerX, (sillH - lintelH) / 2, 0]} args={[win.winW, glassH, 0.22]} radius={0.005}>
-                <meshStandardMaterial color="#bae6fd" transparent opacity={0.28 * finalOpacity} roughness={0.12} metalness={0.15} />
-              </RoundedBox>
+          <React.Fragment key={`solid-${i}`}>
+            <RoundedBox position={[seg.center, 0, 0]} args={[seg.width, 1, 1]} radius={0.01} receiveShadow castShadow>
+              <meshStandardMaterial {...matProps} />
+            </RoundedBox>
+            {!isCapturing && !isTransparent && (
+              <mesh position={[seg.center, -0.478, 0]} receiveShadow>
+                <boxGeometry args={[seg.width, 0.042, 1.06]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+              </mesh>
             )}
           </React.Fragment>
         ))}
-        {/* Crisp White Architectural Top Trim */}
+        {mergedWindows.map((win) => {
+          const frameThickX = Math.max(0.01, 0.065 / wallW);
+          const frameThickY = 0.032;
+          const frameDepth = 0.42;
+          const winCenterY = (sillH - lintelH) / 2;
+          const worldWinW = win.winW * wallW;
+          const mullionCount = win.mergedCount > 1 ? (win.mergedCount - 1) : (worldWinW >= 2.8 ? 2 : 1);
+          const mullionThickX = win.mergedCount > 1 ? frameThickX * 0.72 : frameThickX * 0.9;
+          return (
+            <React.Fragment key={`win-${win.index}`}>
+              {/* Bottom wall apron + white interior/exterior sill ledge */}
+              {!isCapturing && (
+                <>
+                  <RoundedBox position={[win.centerX, -0.5 + sillH / 2, 0]} args={[win.winW, sillH, 1]} radius={0.01} receiveShadow castShadow>
+                    <meshStandardMaterial {...matProps} />
+                  </RoundedBox>
+                  {!isTransparent && (
+                    <>
+                      <mesh position={[win.centerX, -0.478, 0]} receiveShadow>
+                        <boxGeometry args={[win.winW, 0.042, 1.06]} />
+                        <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+                      </mesh>
+                      <mesh position={[win.centerX, -0.5 + sillH + 0.008, 0]} receiveShadow>
+                        <boxGeometry args={[win.winW + 0.004, 0.02, 1.06]} />
+                        <meshStandardMaterial color="#ffffff" roughness={0.38} />
+                      </mesh>
+                    </>
+                  )}
+                </>
+              )}
+              {/* Top lintel */}
+              {!isCapturing && (
+                <RoundedBox position={[win.centerX, 0.5 - lintelH / 2, 0]} args={[win.winW, lintelH, 1]} radius={0.01} receiveShadow castShadow>
+                  <meshStandardMaterial {...matProps} />
+                </RoundedBox>
+              )}
+              {/* Matte Charcoal-Black Aluminum Window Frame + Mullions + Reflective Architectural Glass */}
+              {isCapturing ? (
+                <BlueprintWindowSymbol centerX={win.centerX} winW={win.winW} />
+              ) : (
+                <group position={[win.centerX, winCenterY, 0]}>
+                  {/* Top & bottom frame rails */}
+                  <mesh position={[0, glassH / 2 - frameThickY / 2, 0]} castShadow receiveShadow>
+                    <boxGeometry args={[win.winW, frameThickY, frameDepth]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  <mesh position={[0, -glassH / 2 + frameThickY / 2, 0]} castShadow receiveShadow>
+                    <boxGeometry args={[win.winW, frameThickY, frameDepth]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  {/* Left & right jambs */}
+                  <mesh position={[-win.winW / 2 + frameThickX / 2, 0, 0]} castShadow receiveShadow>
+                    <boxGeometry args={[frameThickX, glassH, frameDepth]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  <mesh position={[win.winW / 2 - frameThickX / 2, 0, 0]} castShadow receiveShadow>
+                    <boxGeometry args={[frameThickX, glassH, frameDepth]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  {/* Vertical mullion bar(s) */}
+                  {Array.from({ length: mullionCount }).map((_, mi) => {
+                    const mx = -win.winW / 2 + ((mi + 1) / (mullionCount + 1)) * win.winW;
+                    return (
+                      <mesh key={mi} position={[mx, 0, 0]} castShadow receiveShadow>
+                        <boxGeometry args={[mullionThickX, glassH, frameDepth * 0.92]} />
+                        <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                      </mesh>
+                    );
+                  })}
+                  {/* Clear reflective architectural glass pane */}
+                  <mesh>
+                    <boxGeometry args={[Math.max(0.01, win.winW - frameThickX * 1.5), Math.max(0.01, glassH - frameThickY * 1.5), 0.1]} />
+                    <meshStandardMaterial color="#cbd5e1" transparent opacity={0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
+                  </mesh>
+                </group>
+              )}
+            </React.Fragment>
+          );
+        })}
+        {/* Crisp Architectural Top Trim */}
         {!isCapturing && (
           <mesh position={[0, 0.502, 0]} receiveShadow>
-            <boxGeometry args={[1.002, 0.025, 1.02]} />
-            <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+            <boxGeometry args={[1.002, 0.02, 1.015]} />
+            <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
           </mesh>
         )}
       </group>
@@ -2204,14 +3776,30 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
         onPointerOut={() => setHovered(false)}
       >
         {sideW > 0.01 && (
-          <RoundedBox position={[-0.5 + sideW / 2, 0, 0]} args={[sideW, 1, 1]} radius={0.01} receiveShadow castShadow>
-            <meshStandardMaterial {...matProps} />
-          </RoundedBox>
+          <>
+            <RoundedBox position={[-0.5 + sideW / 2, 0, 0]} args={[sideW, 1, 1]} radius={0.01} receiveShadow castShadow>
+              <meshStandardMaterial {...matProps} />
+            </RoundedBox>
+            {!isCapturing && !isTransparent && (
+              <mesh position={[-0.5 + sideW / 2, -0.478, 0]} receiveShadow>
+                <boxGeometry args={[sideW, 0.042, 1.06]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+              </mesh>
+            )}
+          </>
         )}
         {sideW > 0.01 && (
-          <RoundedBox position={[0.5 - sideW / 2, 0, 0]} args={[sideW, 1, 1]} radius={0.01} receiveShadow castShadow>
-            <meshStandardMaterial {...matProps} />
-          </RoundedBox>
+          <>
+            <RoundedBox position={[0.5 - sideW / 2, 0, 0]} args={[sideW, 1, 1]} radius={0.01} receiveShadow castShadow>
+              <meshStandardMaterial {...matProps} />
+            </RoundedBox>
+            {!isCapturing && !isTransparent && (
+              <mesh position={[0.5 - sideW / 2, -0.478, 0]} receiveShadow>
+                <boxGeometry args={[sideW, 0.042, 1.06]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+              </mesh>
+            )}
+          </>
         )}
         {!isCapturing && (
           <RoundedBox position={[0, 0.5 - lintelH / 2, 0]} args={[openW, lintelH, 1]} radius={0.01} receiveShadow castShadow>
@@ -2220,28 +3808,45 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
         )}
         {!isCapturing && (
           <mesh position={[0, 0.502, 0]}>
-            <boxGeometry args={[1.002, 0.025, 1.02]} />
-            <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+            <boxGeometry args={[1.002, 0.02, 1.015]} />
+            <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
           </mesh>
         )}
         <>
-          {/* Left sliding glass leaf */}
-          <mesh position={[-openW * 0.22, -lintelH / 2, 0.16]}>
-            <boxGeometry args={[panelW, panelH, 0.14]} />
-            <meshStandardMaterial color={isCapturing ? '#0284c7' : '#bae6fd'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.32 * finalOpacity} roughness={0.12} metalness={0.2} />
+          {/* Outer Track & Jambs */}
+          {!isCapturing && (
+            <>
+              <mesh position={[0, 0.5 - lintelH - 0.015, 0]} castShadow>
+                <boxGeometry args={[openW, 0.03, 0.52]} />
+                <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+              </mesh>
+              <mesh position={[-openW / 2 + Math.max(0.008, 0.055 / wallW) / 2, -lintelH / 2, 0]} castShadow>
+                <boxGeometry args={[Math.max(0.008, 0.055 / wallW), panelH, 0.52]} />
+                <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+              </mesh>
+              <mesh position={[openW / 2 - Math.max(0.008, 0.055 / wallW) / 2, -lintelH / 2, 0]} castShadow>
+                <boxGeometry args={[Math.max(0.008, 0.055 / wallW), panelH, 0.52]} />
+                <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+              </mesh>
+            </>
+          )}
+          {/* Left sliding glass leaf + vertical stiles */}
+          <mesh position={[-openW * 0.22, -lintelH / 2, 0.14]}>
+            <boxGeometry args={[panelW, panelH, 0.1]} />
+            <meshStandardMaterial color={isCapturing ? '#0284c7' : '#cbd5e1'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
           </mesh>
-          <mesh position={[-openW * 0.22, isCapturing ? 0.45 : -lintelH / 2, 0.16]}>
-            <boxGeometry args={[panelW + 0.012, isCapturing ? 0.08 : 0.025, 0.22]} />
-            <meshStandardMaterial color="#334155" roughness={0.4} metalness={0.5} />
+          <mesh position={[-openW * 0.22 + panelW / 2, -lintelH / 2, 0.14]} castShadow>
+            <boxGeometry args={[Math.max(0.008, 0.05 / wallW), panelH, 0.22]} />
+            <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
           </mesh>
-          {/* Right sliding glass leaf (slightly offset in Z) */}
-          <mesh position={[openW * 0.22, -lintelH / 2, -0.16]}>
-            <boxGeometry args={[panelW, panelH, 0.14]} />
-            <meshStandardMaterial color={isCapturing ? '#0284c7' : '#bae6fd'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.32 * finalOpacity} roughness={0.12} metalness={0.2} />
+          {/* Right sliding glass leaf + vertical stile */}
+          <mesh position={[openW * 0.22, -lintelH / 2, -0.14]}>
+            <boxGeometry args={[panelW, panelH, 0.1]} />
+            <meshStandardMaterial color={isCapturing ? '#0284c7' : '#cbd5e1'} transparent={!isCapturing} opacity={isCapturing ? 1 : 0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
           </mesh>
-          <mesh position={[openW * 0.22, isCapturing ? 0.45 : -lintelH / 2, -0.16]}>
-            <boxGeometry args={[panelW + 0.012, isCapturing ? 0.08 : 0.025, 0.22]} />
-            <meshStandardMaterial color="#334155" roughness={0.4} metalness={0.5} />
+          <mesh position={[openW * 0.22 - panelW / 2, -lintelH / 2, -0.14]} castShadow>
+            <boxGeometry args={[Math.max(0.008, 0.05 / wallW), panelH, 0.22]} />
+            <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
           </mesh>
         </>
       </group>
@@ -2250,7 +3855,7 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
 
   // French Window (Floor-to-ceiling tall panoramic glass with vertical mullions)
   if (wall.type === 'french_window') {
-    const { windows, solidSegments } = getWallWindowsLayout(wall);
+    const { mergedWindows, solidSegments } = getWallWindowsLayout(wall);
     const sillH = 0.05;
     const lintelH = 0.12;
     const glassH = 1 - sillH - lintelH;
@@ -2270,40 +3875,63 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
             <meshStandardMaterial {...matProps} />
           </RoundedBox>
         ))}
-        {windows.map((win) => (
-          <React.Fragment key={`fw-${win.index}`}>
-            {!isCapturing && (
-              <RoundedBox position={[win.centerX, -0.5 + sillH / 2, 0]} args={[win.winW, sillH, 1]} radius={0.005} receiveShadow castShadow>
-                <meshStandardMaterial {...matProps} />
-              </RoundedBox>
-            )}
-            {!isCapturing && (
-              <RoundedBox position={[win.centerX, 0.5 - lintelH / 2, 0]} args={[win.winW, lintelH, 1]} radius={0.01} receiveShadow castShadow>
-                <meshStandardMaterial {...matProps} />
-              </RoundedBox>
-            )}
-            {isCapturing ? (
-              <BlueprintWindowSymbol centerX={win.centerX} winW={win.winW} />
-            ) : (
-              <>
-                <mesh position={[win.centerX, (sillH - lintelH) / 2, 0]}>
-                  <boxGeometry args={[win.winW, glassH, 0.18]} />
-                  <meshStandardMaterial color="#bae6fd" transparent opacity={0.26 * finalOpacity} roughness={0.1} metalness={0.18} />
-                </mesh>
-                {[-win.winW / 6, win.winW / 6].map((mx, idx) => (
-                  <mesh key={idx} position={[win.centerX + mx, (sillH - lintelH) / 2, 0]}>
-                    <boxGeometry args={[0.016, glassH, 0.28]} />
-                    <meshStandardMaterial color="#334155" roughness={0.4} metalness={0.4} />
+        {mergedWindows.map((win) => {
+          const fwMullionCount = win.mergedCount > 1 ? win.mergedCount : 2;
+          return (
+            <React.Fragment key={`fw-${win.index}`}>
+              {!isCapturing && (
+                <RoundedBox position={[win.centerX, -0.5 + sillH / 2, 0]} args={[win.winW, sillH, 1]} radius={0.005} receiveShadow castShadow>
+                  <meshStandardMaterial {...matProps} />
+                </RoundedBox>
+              )}
+              {!isCapturing && (
+                <RoundedBox position={[win.centerX, 0.5 - lintelH / 2, 0]} args={[win.winW, lintelH, 1]} radius={0.01} receiveShadow castShadow>
+                  <meshStandardMaterial {...matProps} />
+                </RoundedBox>
+              )}
+              {isCapturing ? (
+                <BlueprintWindowSymbol centerX={win.centerX} winW={win.winW} />
+              ) : (
+                <group position={[win.centerX, (sillH - lintelH) / 2, 0]}>
+                  {/* Floor-to-Ceiling Unified Frame & Evenly Spaced Mullions */}
+                  <mesh position={[0, glassH / 2 - 0.016, 0]} castShadow>
+                    <boxGeometry args={[win.winW, 0.032, 0.44]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
                   </mesh>
-                ))}
-              </>
-            )}
-          </React.Fragment>
-        ))}
+                  <mesh position={[0, -glassH / 2 + 0.016, 0]} castShadow>
+                    <boxGeometry args={[win.winW, 0.032, 0.44]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  <mesh position={[-win.winW / 2 + Math.max(0.01, 0.06 / wallW) / 2, 0, 0]} castShadow>
+                    <boxGeometry args={[Math.max(0.01, 0.06 / wallW), glassH, 0.44]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  <mesh position={[win.winW / 2 - Math.max(0.01, 0.06 / wallW) / 2, 0, 0]} castShadow>
+                    <boxGeometry args={[Math.max(0.01, 0.06 / wallW), glassH, 0.44]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  {Array.from({ length: fwMullionCount }).map((_, idx) => {
+                    const mx = -win.winW / 2 + ((idx + 1) / (fwMullionCount + 1)) * win.winW;
+                    return (
+                      <mesh key={idx} position={[mx, 0, 0]} castShadow>
+                        <boxGeometry args={[Math.max(0.008, 0.048 / wallW), glassH, 0.4]} />
+                        <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                      </mesh>
+                    );
+                  })}
+                  <mesh>
+                    <boxGeometry args={[win.winW, glassH, 0.1]} />
+                    <meshStandardMaterial color="#cbd5e1" transparent opacity={0.28 * finalOpacity} roughness={0.07} metalness={0.28} />
+                  </mesh>
+                </group>
+              )}
+            </React.Fragment>
+          );
+        })}
         {!isCapturing && (
           <mesh position={[0, 0.502, 0]}>
-            <boxGeometry args={[1.002, 0.025, 1.02]} />
-            <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+            <boxGeometry args={[1.002, 0.02, 1.015]} />
+            <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
           </mesh>
         )}
       </group>
@@ -2312,7 +3940,7 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
 
   // Bay Window (Protruding 3-sided window alcove)
   if (wall.type === 'bay_window') {
-    const { windows, solidSegments } = getWallWindowsLayout(wall);
+    const { mergedWindows, solidSegments } = getWallWindowsLayout(wall);
     const sillH = 0.28;
     const lintelH = 0.2;
     const glassH = 1 - sillH - lintelH;
@@ -2333,37 +3961,66 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
             <meshStandardMaterial {...matProps} />
           </RoundedBox>
         ))}
-        {windows.map((win) => (
-          <React.Fragment key={`bay-${win.index}`}>
-            {/* Protruding bottom bay seat / sill */}
-            <RoundedBox position={[win.centerX, -0.5 + sillH / 2, depth / 2]} args={[win.winW, sillH, depth + 0.6]} radius={0.01} receiveShadow castShadow>
-              <meshStandardMaterial {...matProps} />
-            </RoundedBox>
-            {/* Protruding top bay soffit */}
-            {!isCapturing && (
-              <RoundedBox position={[win.centerX, 0.5 - lintelH / 2, depth / 2]} args={[win.winW + 0.04, lintelH, depth + 0.6]} radius={0.01} receiveShadow castShadow>
+        {mergedWindows.map((win) => {
+          const innerPosts = win.mergedCount > 1 ? win.mergedCount - 1 : 1;
+          return (
+            <React.Fragment key={`bay-${win.index}`}>
+              {/* Protruding bottom bay seat / sill */}
+              <RoundedBox position={[win.centerX, -0.5 + sillH / 2, depth / 2]} args={[win.winW, sillH, depth + 0.6]} radius={0.01} receiveShadow castShadow>
                 <meshStandardMaterial {...matProps} />
               </RoundedBox>
-            )}
-            {/* Front + left + right glass panes */}
-            {!isCapturing && (
-              <>
-                <mesh position={[win.centerX, (sillH - lintelH) / 2, depth]}>
-                  <boxGeometry args={[win.winW, glassH, 0.22]} />
-                  <meshStandardMaterial color="#bae6fd" transparent opacity={0.28 * finalOpacity} roughness={0.12} metalness={0.18} />
-                </mesh>
-                <mesh position={[win.centerX - win.winW / 2, (sillH - lintelH) / 2, depth / 2]}>
-                  <boxGeometry args={[0.025, glassH, depth]} />
-                  <meshStandardMaterial color="#bae6fd" transparent opacity={0.28 * finalOpacity} roughness={0.12} metalness={0.18} />
-                </mesh>
-                <mesh position={[win.centerX + win.winW / 2, (sillH - lintelH) / 2, depth / 2]}>
-                  <boxGeometry args={[0.025, glassH, depth]} />
-                  <meshStandardMaterial color="#bae6fd" transparent opacity={0.28 * finalOpacity} roughness={0.12} metalness={0.18} />
-                </mesh>
-              </>
-            )}
-          </React.Fragment>
-        ))}
+              {/* Protruding top bay soffit */}
+              {!isCapturing && (
+                <RoundedBox position={[win.centerX, 0.5 - lintelH / 2, depth / 2]} args={[win.winW + 0.04, lintelH, depth + 0.6]} radius={0.01} receiveShadow castShadow>
+                  <meshStandardMaterial {...matProps} />
+                </RoundedBox>
+              )}
+              {/* Front + left + right glass panes & unified architectural frame posts */}
+              {!isCapturing && (
+                <>
+                  <mesh position={[win.centerX, (sillH - lintelH) / 2, depth]}>
+                    <boxGeometry args={[win.winW, glassH, 0.22]} />
+                    <meshStandardMaterial color="#bae6fd" transparent opacity={0.28 * finalOpacity} roughness={0.08} metalness={0.24} />
+                  </mesh>
+                  <mesh position={[win.centerX - win.winW / 2, (sillH - lintelH) / 2, depth / 2]}>
+                    <boxGeometry args={[0.025, glassH, depth]} />
+                    <meshStandardMaterial color="#bae6fd" transparent opacity={0.28 * finalOpacity} roughness={0.08} metalness={0.24} />
+                  </mesh>
+                  <mesh position={[win.centerX + win.winW / 2, (sillH - lintelH) / 2, depth / 2]}>
+                    <boxGeometry args={[0.025, glassH, depth]} />
+                    <meshStandardMaterial color="#bae6fd" transparent opacity={0.28 * finalOpacity} roughness={0.08} metalness={0.24} />
+                  </mesh>
+                  {/* Bay window outer corner posts */}
+                  {[-win.winW / 2, win.winW / 2].map((bx, bi) => (
+                    <mesh key={`corner-${bi}`} position={[win.centerX + bx, (sillH - lintelH) / 2, depth]} castShadow>
+                      <boxGeometry args={[Math.max(0.01, 0.055 / wallW), glassH, 0.28]} />
+                      <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                    </mesh>
+                  ))}
+                  {/* Bay window evenly spaced inner mullions */}
+                  {Array.from({ length: innerPosts }).map((_, pi) => {
+                    const bx = -win.winW / 2 + ((pi + 1) / (innerPosts + 1)) * win.winW;
+                    return (
+                      <mesh key={`post-${pi}`} position={[win.centerX + bx, (sillH - lintelH) / 2, depth]} castShadow>
+                        <boxGeometry args={[Math.max(0.008, 0.045 / wallW), glassH, 0.26]} />
+                        <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                      </mesh>
+                    );
+                  })}
+                  {/* Bay window top & bottom front frame rails */}
+                  <mesh position={[win.centerX, (sillH - lintelH) / 2 + glassH / 2 - 0.015, depth]} castShadow>
+                    <boxGeometry args={[win.winW, 0.03, 0.28]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                  <mesh position={[win.centerX, (sillH - lintelH) / 2 - glassH / 2 + 0.015, depth]} castShadow>
+                    <boxGeometry args={[win.winW, 0.03, 0.28]} />
+                    <meshStandardMaterial color={winFrameColor} roughness={0.42} metalness={0.45} />
+                  </mesh>
+                </>
+              )}
+            </React.Fragment>
+          );
+        })}
       </group>
     );
   }
@@ -2387,7 +4044,7 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
       >
         {/* Corner slim pillar */}
         <RoundedBox position={[-0.45, 0, -0.45]} args={[legT, 1, legT]} radius={0.01} castShadow receiveShadow>
-          <meshStandardMaterial color="#334155" roughness={0.4} metalness={0.35} />
+          <meshStandardMaterial color={winFrameColor} roughness={0.4} metalness={0.42} />
         </RoundedBox>
         {/* End jambs */}
         <RoundedBox position={[0.45, 0, -0.45]} args={[0.12, 1, legT]} radius={0.01} castShadow receiveShadow>
@@ -2455,8 +4112,8 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
           </RoundedBox>
         )}
         <mesh position={[0, 0.502, 0]}>
-          <boxGeometry args={[1.002, 0.025, 1.02]} />
-          <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <boxGeometry args={[1.002, 0.02, 1.015]} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
       </group>
     );
@@ -2514,8 +4171,8 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
           </>
         )}
         <mesh position={[0, 0.502, 0]}>
-          <boxGeometry args={[1.002, 0.025, 1.02]} />
-          <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <boxGeometry args={[1.002, 0.02, 1.015]} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
       </group>
     );
@@ -2571,11 +4228,11 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
         </RoundedBox>
         <mesh position={[0, 0.502, -0.5 + t / 2]}>
           <boxGeometry args={[1.004, 0.02, t + 0.01]} />
-          <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
         <mesh position={[-0.5 + t / 2, 0.502, 0]}>
           <boxGeometry args={[t + 0.01, 0.02, 1.004]} />
-          <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
       </group>
     );
@@ -2605,15 +4262,15 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
         </RoundedBox>
         <mesh position={[0, 0.502, -0.5 + t / 2]}>
           <boxGeometry args={[1.004, 0.02, t + 0.01]} />
-          <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
         <mesh position={[-0.5 + t / 2, 0.502, 0]}>
           <boxGeometry args={[t + 0.01, 0.02, 1.004]} />
-          <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
         <mesh position={[0.5 - t / 2, 0.502, 0]}>
           <boxGeometry args={[t + 0.01, 0.02, 1.004]} />
-          <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
       </group>
     );
@@ -2675,15 +4332,31 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
       >
         {/* Left side wall */}
         {leftW > 0.01 && (
-          <RoundedBox position={[-0.5 + leftW / 2, 0, 0]} args={[leftW, 1, 1]} radius={0.01} receiveShadow castShadow>
-            <meshStandardMaterial {...matProps} />
-          </RoundedBox>
+          <>
+            <RoundedBox position={[-0.5 + leftW / 2, 0, 0]} args={[leftW, 1, 1]} radius={0.01} receiveShadow castShadow>
+              <meshStandardMaterial {...matProps} />
+            </RoundedBox>
+            {!isCapturing && !isTransparent && (
+              <mesh position={[-0.5 + leftW / 2, -0.478, 0]} receiveShadow>
+                <boxGeometry args={[leftW, 0.042, 1.06]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+              </mesh>
+            )}
+          </>
         )}
         {/* Right side wall */}
         {rightW > 0.01 && (
-          <RoundedBox position={[0.5 - rightW / 2, 0, 0]} args={[rightW, 1, 1]} radius={0.01} receiveShadow castShadow>
-            <meshStandardMaterial {...matProps} />
-          </RoundedBox>
+          <>
+            <RoundedBox position={[0.5 - rightW / 2, 0, 0]} args={[rightW, 1, 1]} radius={0.01} receiveShadow castShadow>
+              <meshStandardMaterial {...matProps} />
+            </RoundedBox>
+            {!isCapturing && !isTransparent && (
+              <mesh position={[0.5 - rightW / 2, -0.478, 0]} receiveShadow>
+                <boxGeometry args={[rightW, 0.042, 1.06]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+              </mesh>
+            )}
+          </>
         )}
         {/* Lintel above double door */}
         {!isCapturing && (
@@ -2691,13 +4364,60 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
             <meshStandardMaterial {...matProps} />
           </RoundedBox>
         )}
-        {/* Crisp White Architectural Top Trim (hidden during 2D capture so doorway stays open) */}
+        {/* Crisp Architectural Top Trim */}
         {!isCapturing && (
           <mesh position={[0, 0.502, 0]} receiveShadow>
-            <boxGeometry args={[1.002, 0.025, 1.02]} />
-            <meshStandardMaterial color={isLightMode ? '#ffffff' : '#64748b'} roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+            <boxGeometry args={[1.002, 0.02, 1.015]} />
+            <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
           </mesh>
         )}
+        {/* 3D Double Door Assembly (Supports Wood, Wood+Glass, Wood+Grid, Full Glass & White) */}
+        {!isCapturing && (() => {
+          const doorH = Math.max(0.2, 1 - topLocalH);
+          const doorCenterY = -0.5 + doorH / 2;
+          const jambW = Math.max(0.008, 0.06 / wallW);
+          const leafW = Math.max(0.02, (doubleDoorLocalW - jambW * 2 - 0.004) / 2);
+          const dStyle = wall.doorStyle || 'wood';
+          const casingColor = wall.frameColor || (dStyle === 'glass' ? '#242830' : '#f1f5f9');
+          return (
+            <group position={[0, doorCenterY, 0]}>
+              <mesh position={[-doubleDoorLocalW / 2 + jambW / 2, 0, 0]} castShadow receiveShadow>
+                <boxGeometry args={[jambW, doorH, 1.08]} />
+                <meshStandardMaterial color={casingColor} roughness={0.45} />
+              </mesh>
+              <mesh position={[doubleDoorLocalW / 2 - jambW / 2, 0, 0]} castShadow receiveShadow>
+                <boxGeometry args={[jambW, doorH, 1.08]} />
+                <meshStandardMaterial color={casingColor} roughness={0.45} />
+              </mesh>
+              <mesh position={[0, doorH / 2 - 0.015, 0]} castShadow receiveShadow>
+                <boxGeometry args={[doubleDoorLocalW + jambW * 0.6, 0.03, 1.08]} />
+                <meshStandardMaterial color={casingColor} roughness={0.45} />
+              </mesh>
+              <DoorLeaf3D
+                position={[-leafW / 2 - 0.001, 0, 0]}
+                leafW={leafW}
+                leafH={doorH - 0.02}
+                wallW={wallW}
+                doorStyle={dStyle}
+                doorColor={wall.doorColor}
+                frameColor={wall.frameColor}
+                handleSide={1}
+                finalOpacity={finalOpacity}
+              />
+              <DoorLeaf3D
+                position={[leafW / 2 + 0.001, 0, 0]}
+                leafW={leafW}
+                leafH={doorH - 0.02}
+                wallW={wallW}
+                doorStyle={dStyle}
+                doorColor={wall.doorColor}
+                frameColor={wall.frameColor}
+                handleSide={-1}
+                finalOpacity={finalOpacity}
+              />
+            </group>
+          );
+        })()}
         {/* 2D Blueprint Double-Door Leaves + 90° Swing Arcs (HomeByMe Architectural Style) */}
         {isCapturing && (() => {
           const wallD = Math.max(0.1, wall.scale?.[2] || 0.35);
@@ -2749,14 +4469,30 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
       onPointerOut={() => setHovered(false)}
     >
       {leftW > 0.01 && (
-        <RoundedBox position={[-0.5 + leftW / 2, 0, 0]} args={[leftW, 1, 1]} radius={0.01} receiveShadow castShadow>
-          <meshStandardMaterial {...matProps} />
-        </RoundedBox>
+        <>
+          <RoundedBox position={[-0.5 + leftW / 2, 0, 0]} args={[leftW, 1, 1]} radius={0.01} receiveShadow castShadow>
+            <meshStandardMaterial {...matProps} />
+          </RoundedBox>
+          {!isCapturing && !isTransparent && (
+            <mesh position={[-0.5 + leftW / 2, -0.478, 0]} receiveShadow>
+              <boxGeometry args={[leftW, 0.042, 1.06]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+            </mesh>
+          )}
+        </>
       )}
       {rightW > 0.01 && (
-        <RoundedBox position={[0.5 - rightW / 2, 0, 0]} args={[rightW, 1, 1]} radius={0.01} receiveShadow castShadow>
-          <meshStandardMaterial {...matProps} />
-        </RoundedBox>
+        <>
+          <RoundedBox position={[0.5 - rightW / 2, 0, 0]} args={[rightW, 1, 1]} radius={0.01} receiveShadow castShadow>
+            <meshStandardMaterial {...matProps} />
+          </RoundedBox>
+          {!isCapturing && !isTransparent && (
+            <mesh position={[0.5 - rightW / 2, -0.478, 0]} receiveShadow>
+              <boxGeometry args={[rightW, 0.042, 1.06]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+            </mesh>
+          )}
+        </>
       )}
       {/* Lintel above door */}
       {!isCapturing && (
@@ -2764,13 +4500,49 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
           <meshStandardMaterial {...matProps} />
         </RoundedBox>
       )}
-      {/* Crisp White Architectural Top Trim (hidden during 2D capture so doorway stays open) */}
+      {/* Crisp Architectural Top Trim */}
       {!isCapturing && (
         <mesh position={[0, 0.502, 0]} receiveShadow>
-          <boxGeometry args={[1.002, 0.025, 1.02]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.35} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <boxGeometry args={[1.002, 0.02, 1.015]} />
+          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
         </mesh>
       )}
+      {/* 3D Architectural Single Door (Supports Wood, Wood+Glass, Wood+Grid, Full Glass & White) */}
+      {!isCapturing && (() => {
+        const doorH = Math.max(0.2, 1 - topLocalH);
+        const doorCenterY = -0.5 + doorH / 2;
+        const jambW = Math.max(0.008, 0.065 / wallW);
+        const leafW = Math.max(0.02, doorLocalW - jambW * 2);
+        const dStyle = wall.doorStyle || 'wood';
+        const casingColor = wall.frameColor || (dStyle === 'glass' ? '#242830' : '#e5e7eb');
+        return (
+          <group position={[doorCenterX, doorCenterY, 0]}>
+            <mesh position={[-doorLocalW / 2 + jambW / 2, 0, 0]} castShadow receiveShadow>
+              <boxGeometry args={[jambW, doorH, 1.08]} />
+              <meshStandardMaterial color={casingColor} roughness={0.45} />
+            </mesh>
+            <mesh position={[doorLocalW / 2 - jambW / 2, 0, 0]} castShadow receiveShadow>
+              <boxGeometry args={[jambW, doorH, 1.08]} />
+              <meshStandardMaterial color={casingColor} roughness={0.45} />
+            </mesh>
+            <mesh position={[0, doorH / 2 - 0.015, 0]} castShadow receiveShadow>
+              <boxGeometry args={[doorLocalW + jambW * 0.5, 0.03, 1.08]} />
+              <meshStandardMaterial color={casingColor} roughness={0.45} />
+            </mesh>
+            <DoorLeaf3D
+              position={[0, 0, 0]}
+              leafW={leafW}
+              leafH={doorH - 0.02}
+              wallW={wallW}
+              doorStyle={dStyle}
+              doorColor={wall.doorColor}
+              frameColor={wall.frameColor}
+              handleSide={wall.type === 'door_wall_right' ? -1 : 1}
+              finalOpacity={finalOpacity}
+            />
+          </group>
+        );
+      })()}
       {/* 2D Blueprint Single-Door Leaf + 90° Swing Arc (HomeByMe Architectural Style) */}
       {isCapturing && (() => {
         const wallD = Math.max(0.1, wall.scale?.[2] || 0.35);
@@ -3081,7 +4853,7 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
 /* ─────────────────────────────────────────────────────────────────────────
    Device Node With Transform
 ───────────────────────────────────────────────────────────────────────── */
-function DeviceNodeWithTransform({ dev, isSelected, editMode, activeTab, setSelectedObj, transformMode, orbitRef, onPlaceDevice, isCapturing }) {
+function DeviceNodeWithTransform({ dev, isSelected, editMode, activeTab, setSelectedObj, transformMode, orbitRef, onPlaceDevice, isCapturing, hudConfig = DEFAULT_DEVICE_HUD_CONFIG, onUpdateHudConfig = null, activeWidgetId = null, onSelectWidget = null, onRefreshDevices = null }) {
   const devRef = useRef();
 
   const handleMouseUp = () => {
@@ -3118,6 +4890,12 @@ function DeviceNodeWithTransform({ dev, isSelected, editMode, activeTab, setSele
           isSelected={isSelected}
           onClick={() => { if(editMode) setSelectedObj({ type: 'device', id: dev.id }) }} 
           isCapturing={isCapturing}
+          hudConfig={hudConfig}
+          onUpdateHudConfig={onUpdateHudConfig}
+          orbitRef={orbitRef}
+          activeWidgetId={activeWidgetId}
+          onSelectWidget={onSelectWidget}
+          onRefreshDevices={onRefreshDevices}
         />
       </group>
       {isSelected && transformMode !== 'select' && transformMode !== 'camera' && devRef.current && (
@@ -3603,35 +5381,67 @@ function RoomInteriorFloor({ walls, floorPreset = 'warm_oak', onClick }) {
     });
 
     if (!found) return null;
-    const width = Math.max(2, maxX - minX - 0.25);
-    const depth = Math.max(2, maxZ - minZ - 0.25);
+    const width = Math.max(2, maxX - minX - 0.18);
+    const depth = Math.max(2, maxZ - minZ - 0.18);
     const cx = (minX + maxX) / 2;
     const cz = (minZ + maxZ) / 2;
     return { cx, cz, width, depth, minX, maxX, minZ, maxZ };
   }, [walls]);
 
+  const floorMaps = React.useMemo(() => {
+    if (!bounds) return null;
+    const baseMaps = getProceduralFloorTextures(floorPreset);
+    if (!baseMaps?.map) return null;
+    const rx = Math.max(1, bounds.width / 3.4);
+    const rz = Math.max(1, bounds.depth / 3.4);
+    const cloneConfigured = (tex) => {
+      if (!tex) return null;
+      const cloned = tex.clone();
+      cloned.wrapS = THREE.RepeatWrapping;
+      cloned.wrapT = THREE.RepeatWrapping;
+      cloned.repeat.set(rx, rz);
+      cloned.needsUpdate = true;
+      return cloned;
+    };
+    return {
+      map: cloneConfigured(baseMaps.map),
+      bumpMap: cloneConfigured(baseMaps.bumpMap),
+      roughnessMap: cloneConfigured(baseMaps.roughnessMap),
+    };
+  }, [floorPreset, bounds?.width, bounds?.depth]);
+
+  useEffect(() => {
+    return () => {
+      if (floorMaps?.map) floorMaps.map.dispose();
+      if (floorMaps?.bumpMap) floorMaps.bumpMap.dispose();
+      if (floorMaps?.roughnessMap) floorMaps.roughnessMap.dispose();
+    };
+  }, [floorMaps]);
+
   if (!bounds) return null;
   const mat = FLOOR_MATERIALS[floorPreset] || FLOOR_MATERIALS.warm_oak;
-  const plankCount = Math.min(24, Math.max(4, Math.floor(bounds.width / 0.55)));
-  const plankStep = bounds.width / plankCount;
 
   return (
-    <group position={[bounds.cx, 0.014, bounds.cz]}>
-      {/* Main Interior Floor Slab */}
-      <mesh receiveShadow onClick={onClick}>
-        <boxGeometry args={[bounds.width, 0.022, bounds.depth]} />
-        <meshStandardMaterial color={mat.color} roughness={mat.roughness} metalness={0.04} />
+    <group position={[bounds.cx, 0.02, bounds.cz]}>
+      {/* Architectural White Cutaway Slab Base Plinth */}
+      <mesh position={[0, -0.042, 0]} receiveShadow>
+        <boxGeometry args={[bounds.width + 0.3, 0.11, bounds.depth + 0.3]} />
+        <meshStandardMaterial color="#eef2f6" roughness={0.62} metalness={0.02} />
       </mesh>
-      {/* Subtle Plank Groove Lines */}
-      {Array.from({ length: plankCount - 1 }).map((_, idx) => {
-        const lx = -bounds.width / 2 + (idx + 1) * plankStep;
-        return (
-          <mesh key={idx} position={[lx, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[0.014, bounds.depth - 0.08]} />
-            <meshBasicMaterial color={mat.plankLine || '#ab8a5e'} transparent opacity={0.35} />
-          </mesh>
-        );
-      })}
+      {/* Main Textured Hardwood / Porcelain Interior Floor */}
+      <mesh position={[0, 0.024, 0]} receiveShadow onClick={onClick}>
+        <boxGeometry args={[bounds.width, 0.032, bounds.depth]} />
+        <meshStandardMaterial
+          key={`${floorPreset}-${Boolean(floorMaps)}`}
+          map={floorMaps?.map || null}
+          bumpMap={floorMaps?.bumpMap || null}
+          bumpScale={floorMaps ? 0.018 : 0}
+          roughnessMap={floorMaps?.roughnessMap || null}
+          color={floorMaps ? '#ffffff' : mat.color}
+          roughness={floorMaps ? 1 : (mat.roughness ?? 0.56)}
+          metalness={0.04}
+        />
+      </mesh>
     </group>
   );
 }
@@ -3659,6 +5469,11 @@ function RoomLayout({
   showRuler = false,
   snapEnabled = true,
   cameraViewMode = 'orbit',
+  deviceHudConfigs = {},
+  onUpdateDeviceHudConfig = null,
+  activeDeviceWidgetId = null,
+  onSelectDeviceWidget = null,
+  onRefreshDevices = null,
 }) {
   const isLightMode = useIsLightMode();
   const [drawStartPoint, setDrawStartPoint] = useState(null);
@@ -3969,22 +5784,32 @@ function RoomLayout({
             onPointerOut={() => { document.body.style.cursor = 'auto'; }}
           >
             <meshStandardMaterial 
-              color={isBlueprint ? (isLightMode ? '#ffffff' : '#0f172a') : (isLightMode ? '#f3f4f6' : '#0f172a')} 
-              roughness={isBlueprint ? 1 : (isLightMode ? 0.75 : 0.85)} 
-              metalness={isBlueprint ? 0 : 0.04} 
+              color={isBlueprint ? (isLightMode ? '#ffffff' : '#080c18') : (isLightMode ? '#f1f5f9' : '#060811')} 
+              roughness={isBlueprint ? 1 : (isLightMode ? 0.78 : 0.92)} 
+              metalness={isBlueprint ? 0 : 0.02} 
             />
           </RoundedBox>
         )}
 
-        {/* Architectural Tile Grid (Follows Light / Dark Theme) */}
+        {/* Architectural Tile Grid (Subtle in 3D Studio, Prominent in Draw/Blueprint/Light Mode) */}
         {!isCapturing && (
-          <React.Fragment key={isLightMode ? 'grid-light' : 'grid-dark'}>
+          <React.Fragment key={`${isLightMode ? 'light' : 'dark'}-${drawWallMode || isBlueprint ? 'edit' : 'studio'}`}>
             <gridHelper 
-              args={[floorSize, floorSize, isLightMode ? '#dcdfe6' : '#1e293b', isLightMode ? '#e5e7eb' : '#172033']} 
+              args={[
+                floorSize,
+                floorSize,
+                isLightMode ? '#dcdfe6' : ((drawWallMode || isBlueprint) ? '#1e293b' : '#0e1424'),
+                isLightMode ? '#e5e7eb' : ((drawWallMode || isBlueprint) ? '#151e30' : '#0a0f1c')
+              ]} 
               position={[0, 0.005, 0]} 
             />
             <gridHelper 
-              args={[floorSize, Math.round(floorSize / 4), isLightMode ? '#cbd0d9' : '#334155', isLightMode ? '#dcdfe6' : '#1e293b']} 
+              args={[
+                floorSize,
+                Math.round(floorSize / 4),
+                isLightMode ? '#cbd0d9' : ((drawWallMode || isBlueprint) ? '#334155' : '#131b2e'),
+                isLightMode ? '#dcdfe6' : ((drawWallMode || isBlueprint) ? '#1e293b' : '#0d1322')
+              ]} 
               position={[0, 0.009, 0]} 
             />
           </React.Fragment>
@@ -4069,6 +5894,11 @@ function RoomLayout({
               orbitRef={orbitRef}
               onPlaceDevice={onPlaceDevice}
               isCapturing={isCapturing}
+              hudConfig={deviceHudConfigs[dev.id] || DEFAULT_DEVICE_HUD_CONFIG}
+              onUpdateHudConfig={onUpdateDeviceHudConfig}
+              activeWidgetId={isSelected ? activeDeviceWidgetId : null}
+              onSelectWidget={onSelectDeviceWidget}
+              onRefreshDevices={onRefreshDevices}
             />
           );
         })}
@@ -4427,8 +6257,69 @@ function ArchSymbol({ type, active = false, dark = false }) {
         <>
           <rect x="7" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
           <rect x="33" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="30.5" y="13" width="2.5" height="17" fill="#c9a178" stroke={stroke} strokeWidth="1.2" />
+          <path d="M15 30A18 18 0 0 1 30.5 13" stroke={stroke} strokeWidth="1.3" />
+        </>
+      )}
+
+      {type === 'door_wood_glass' && (
+        <>
+          <rect x="7" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="33" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          {/* Door leaf with solid ends + clear glass vision section in middle */}
+          <rect x="30.2" y="13" width="2.8" height="17" fill="none" stroke={stroke} strokeWidth="1.2" />
+          <rect x="30.2" y="13" width="2.8" height="4" fill={fill} stroke={stroke} strokeWidth="1" />
+          <rect x="30.2" y="26" width="2.8" height="4" fill={fill} stroke={stroke} strokeWidth="1" />
+          <line x1="31.6" y1="17.5" x2="31.6" y2="25.5" stroke={stroke} strokeWidth="0.9" strokeDasharray="1.8 1.4" />
+          <path d="M15 30A18 18 0 0 1 30.2 13" stroke={stroke} strokeWidth="1.3" />
+        </>
+      )}
+
+      {type === 'door_wood_grid' && (
+        <>
+          <rect x="7" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="33" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          {/* Door leaf with segmented grid muntins */}
+          <rect x="30.2" y="13" width="2.8" height="17" fill="none" stroke={stroke} strokeWidth="1.2" />
+          <line x1="30.2" y1="17.2" x2="33" y2="17.2" stroke={stroke} strokeWidth="1.1" />
+          <line x1="30.2" y1="21.5" x2="33" y2="21.5" stroke={stroke} strokeWidth="1.1" />
+          <line x1="30.2" y1="25.8" x2="33" y2="25.8" stroke={stroke} strokeWidth="1.1" />
+          <path d="M15 30A18 18 0 0 1 30.2 13" stroke={stroke} strokeWidth="1.3" />
+        </>
+      )}
+
+      {type === 'door_glass' && (
+        <>
+          <rect x="7" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="33" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          {/* Full glass hollow double-line door leaf + dashed swing arc */}
+          <rect x="30.2" y="13" width="2.8" height="17" fill="none" stroke={stroke} strokeWidth="1.1" />
+          <line x1="31.6" y1="14.5" x2="31.6" y2="28.5" stroke={stroke} strokeWidth="0.9" strokeDasharray="2 1.8" />
+          <path d="M15 30A18 18 0 0 1 30.2 13" stroke={stroke} strokeWidth="1.2" strokeDasharray="2.5 2" />
+        </>
+      )}
+
+      {type === 'door_white' && (
+        <>
+          <rect x="7" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="33" y="30" width="8" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          {/* Clean minimalist solid white flush leaf */}
           <rect x="30.5" y="13" width="2.5" height="17" fill="#ffffff" stroke={stroke} strokeWidth="1.2" />
           <path d="M15 30A18 18 0 0 1 30.5 13" stroke={stroke} strokeWidth="1.3" />
+        </>
+      )}
+
+      {type === 'door_double_glass' && (
+        <>
+          <rect x="6" y="30" width="6" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="36" y="30" width="6" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          {/* Twin glass-inset leaves matching door_wall_double CAD style */}
+          <rect x="12" y="17" width="2.6" height="13" fill="none" stroke={stroke} strokeWidth="1.2" />
+          <line x1="13.3" y1="19" x2="13.3" y2="28" stroke={stroke} strokeWidth="0.9" strokeDasharray="1.8 1.5" />
+          <rect x="33.4" y="17" width="2.6" height="13" fill="none" stroke={stroke} strokeWidth="1.2" />
+          <line x1="34.7" y1="19" x2="34.7" y2="28" stroke={stroke} strokeWidth="0.9" strokeDasharray="1.8 1.5" />
+          <path d="M14.6 17A12 12 0 0 1 24 30" stroke={stroke} strokeWidth="1.2" strokeDasharray="2.5 1.8" />
+          <path d="M24 30A12 12 0 0 1 33.4 17" stroke={stroke} strokeWidth="1.2" strokeDasharray="2.5 1.8" />
         </>
       )}
 
@@ -4728,6 +6619,45 @@ export default function FloorPlan({
   const effectiveEditMode = editMode && !isExploreMode;
   const [isCapturing, setIsCapturing] = useState(false);
   const [hiddenDevices, setHiddenDevices] = useState([]);
+  const [activeDeviceWidgetId, setActiveDeviceWidgetId] = useState(null);
+  const [deviceHudConfigs, setDeviceHudConfigs] = useState(() => {
+    try {
+      const savedV2 = localStorage.getItem(getUserScopedKey('videalink_3d_device_hud_v2'));
+      if (savedV2) {
+        const parsed = JSON.parse(savedV2);
+        const normalized = {};
+        for (const [k, v] of Object.entries(parsed || {})) {
+          normalized[k] = normalizeDeviceHudConfig(v);
+        }
+        return normalized;
+      }
+      // Backward compatibility: migrate v1 display modes if present
+      const savedV1 = localStorage.getItem(getUserScopedKey('videalink_3d_device_hud_modes_v1'));
+      if (savedV1) {
+        const parsed = JSON.parse(savedV1);
+        const migrated = {};
+        for (const [k, mode] of Object.entries(parsed || {})) {
+          migrated[k] = normalizeDeviceHudConfig(mode);
+        }
+        return migrated;
+      }
+      return {};
+    } catch {
+      return {};
+    }
+  });
+  const handleUpdateDeviceHudConfig = (deviceId, patch) => {
+    if (!deviceId || !patch) return;
+    setDeviceHudConfigs((prev) => {
+      const cur = normalizeDeviceHudConfig(prev[deviceId]);
+      const nextCfg = normalizeDeviceHudConfig({ ...cur, ...patch });
+      const next = { ...prev, [deviceId]: nextCfg };
+      try {
+        localStorage.setItem(getUserScopedKey('videalink_3d_device_hud_v2'), JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
   const [transformMode, setTransformMode] = useState('translate');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFallbackFullscreen, setIsFallbackFullscreen] = useState(false);
@@ -4819,29 +6749,55 @@ export default function FloorPlan({
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < wallsHistory.length - 1;
 
+  const devicesPollInFlightRef = useRef(false);
+  const fetchDevicesLive = React.useCallback(() => {
+    if (devicesPollInFlightRef.current) return;
+    devicesPollInFlightRef.current = true;
+    devicesApi.list()
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        setDevices(list);
+      })
+      .catch(console.error)
+      .finally(() => {
+        devicesPollInFlightRef.current = false;
+      });
+  }, []);
+
   useEffect(() => {
-    if (isWidget || isSidebarPreview) {
+    if (isSidebarPreview) {
       if (initialDevices !== undefined && initialDevices !== null) {
         setDevices(Array.isArray(initialDevices) ? initialDevices : []);
         return;
       }
-      devicesApi.list().then(res => {
-        const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        setDevices(list);
-      }).catch(console.error);
+      fetchDevicesLive();
       return;
     }
 
-    const fetchDevices = () => {
-      devicesApi.list().then(res => {
-        const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
-        setDevices(list);
-      }).catch(console.error);
+    if (isWidget && initialDevices !== undefined && initialDevices !== null) {
+      setDevices(Array.isArray(initialDevices) ? initialDevices : []);
+    } else {
+      fetchDevicesLive();
+    }
+
+    // Smart 3s live telemetry polling (pauses automatically when tab is hidden)
+    const iv = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchDevicesLive();
+    }, 3000);
+
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        fetchDevicesLive();
+      }
     };
-    fetchDevices();
-    const iv = setInterval(fetchDevices, 12000);
-    return () => clearInterval(iv);
-  }, [isWidget, isSidebarPreview, initialDevices]);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [isWidget, isSidebarPreview, initialDevices, fetchDevicesLive]);
 
   const wallsRef = useRef(walls);
   const floorPresetRef = useRef(floorPreset);
@@ -5778,6 +7734,66 @@ export default function FloorPlan({
     );
   };
 
+  const updateInspectedDoorStyle = (newDoorStyle) => {
+    if (!inspectedTarget?.obj) return;
+    setWallsWithHistory((prev) =>
+      prev.map((w) => {
+        if (w.id === inspectedTarget.obj.id) {
+          return { ...w, doorStyle: newDoorStyle };
+        }
+        if (inspectedTarget.parentGroup && w.id === inspectedTarget.parentGroup.id && w.children) {
+          return {
+            ...w,
+            children: w.children.map((c) =>
+              c.id === inspectedTarget.obj.id ? { ...c, doorStyle: newDoorStyle } : c
+            ),
+          };
+        }
+        return w;
+      })
+    );
+  };
+
+  const updateInspectedDoorColor = (hexColor) => {
+    if (!inspectedTarget?.obj) return;
+    setWallsWithHistory((prev) =>
+      prev.map((w) => {
+        if (w.id === inspectedTarget.obj.id) {
+          return { ...w, doorColor: hexColor };
+        }
+        if (inspectedTarget.parentGroup && w.id === inspectedTarget.parentGroup.id && w.children) {
+          return {
+            ...w,
+            children: w.children.map((c) =>
+              c.id === inspectedTarget.obj.id ? { ...c, doorColor: hexColor } : c
+            ),
+          };
+        }
+        return w;
+      })
+    );
+  };
+
+  const updateInspectedFrameColor = (hexColor) => {
+    if (!inspectedTarget?.obj) return;
+    setWallsWithHistory((prev) =>
+      prev.map((w) => {
+        if (w.id === inspectedTarget.obj.id) {
+          return { ...w, frameColor: hexColor };
+        }
+        if (inspectedTarget.parentGroup && w.id === inspectedTarget.parentGroup.id && w.children) {
+          return {
+            ...w,
+            children: w.children.map((c) =>
+              c.id === inspectedTarget.obj.id ? { ...c, frameColor: hexColor } : c
+            ),
+          };
+        }
+        return w;
+      })
+    );
+  };
+
   const updateInspectedWindowOffsets = (nextOffsets, recordHistory = true) => {
     if (!inspectedTarget?.obj || !Array.isArray(nextOffsets) || nextOffsets.length === 0) return;
     const setter = recordHistory ? setWallsWithHistory : setWalls;
@@ -6339,336 +8355,733 @@ export default function FloorPlan({
             </div>
           )}
 
-          {/* ── COMPACT FLOATING TRANSFORM & PROPERTY POPOVER (Native Surface Tokens: Auto Dark & Light) ── */}
-          {effectiveEditMode && !isSidebarPreview && (activeDrawer === 'edit' || selectedObj) && (
-            <div
-              onWheel={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-              className="absolute right-4 top-[4.25rem] z-30 bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl p-3 flex flex-col gap-2.5 w-60 max-h-[calc(100%-5.25rem)] overflow-y-auto custom-scrollbar text-slate-100 transition-colors"
-            >
-              <div className="flex items-center justify-between border-b border-slate-700/70 pb-1.5">
-                <span className="text-xs font-bold text-slate-100 truncate">
-                  {inspectedTarget?.obj?.name || 'Edit Objek 3D'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveDrawer(null);
-                    setSelectedObj(null);
-                    setTransformMode('select');
-                  }}
-                  className="text-slate-400 hover:text-slate-100 cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
-              </div>
+          {/* ── MODERN FLOATING PROPERTY INSPECTOR (Linear / Figma Studio Style) ── */}
+          {effectiveEditMode && !isSidebarPreview && (activeDrawer === 'edit' || selectedObj) && (() => {
+            const objType = String(inspectedTarget?.obj?.type || '');
+            const isDoorObj = inspectedTarget?.kind !== 'device' && objType.startsWith('door_wall');
+            const isWindowObj = inspectedTarget?.kind !== 'device' && WINDOW_DRAG_TYPES.has(objType);
+            const isFrameOnlyObj = inspectedTarget?.kind !== 'device' && (objType === 'sliding_door' || objType === 'corner_window');
+            const typeBadge = inspectedTarget?.kind === 'device'
+              ? 'Perangkat IoT'
+              : isDoorObj
+                ? 'Dinding Berpintu'
+                : isWindowObj
+                  ? 'Dinding Jendela'
+                  : objType === 'sliding_door'
+                    ? 'Pintu Geser'
+                    : objType === 'corner_window'
+                      ? 'Jendela Sudut'
+                      : objType === 'glass_wall'
+                        ? 'Partisi Kaca'
+                        : objType === 'furniture'
+                          ? 'Furnitur 3D'
+                          : objType === 'custom_group'
+                            ? 'Grup Struktur'
+                            : 'Struktur Dinding';
 
-              {/* 1. Mode Transformasi (Pilih / Geser / Putar / Ukuran) */}
-              <div className="grid grid-cols-2 gap-1">
-                {[
-                  { mode: 'select', label: 'Pilih', icon: MousePointer2 },
-                  { mode: 'translate', label: 'Geser', icon: Move },
-                  { mode: 'rotate', label: 'Putar', icon: RotateCcw },
-                  { mode: 'scale', label: 'Ukuran', icon: Maximize },
-                ].map((tool) => {
-                  const IconComp = tool.icon;
-                  const isAct = transformMode === tool.mode;
-                  return (
-                    <button
-                      key={tool.mode}
-                      type="button"
-                      onClick={() => setTransformMode(tool.mode)}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                        isAct
-                          ? 'bg-blue-500/15 text-blue-500 border border-blue-500/40'
-                          : 'text-slate-200 hover:bg-slate-800 border border-transparent'
-                      }`}
-                    >
-                      <IconComp size={13} />
-                      <span>{tool.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 2. Putar Cepat 1-Klik (-90° / +45° / +90°) */}
-              {inspectedTarget && (
-                <div className="space-y-1 pt-1.5 border-t border-slate-700/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Putar Cepat</span>
-                  <div className="grid grid-cols-3 gap-1">
-                    {[
-                      { label: '-90°', deg: -90 },
-                      { label: '+45°', deg: 45 },
-                      { label: '+90°', deg: 90 },
-                    ].map((rot) => (
-                      <button
-                        key={rot.label}
-                        type="button"
-                        onClick={() => rotateInspectedByDeg(rot.deg)}
-                        className="py-1 rounded-lg bg-slate-800 hover:bg-blue-500/15 hover:text-blue-500 text-slate-100 border border-slate-700/70 text-[11px] font-bold font-mono tabular-nums transition-colors cursor-pointer"
-                      >
-                        {rot.label}
-                      </button>
-                    ))}
+            return (
+              <div
+                onWheel={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="absolute right-4 top-[4.25rem] z-30 w-[272px] max-h-[calc(100%-5.25rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-[0_18px_48px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-slate-100 transition-colors"
+              >
+                {/* Sticky Inspector Header */}
+                <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-700/70 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-7 h-7 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                      {isDoorObj ? <DoorOpen size={14} /> : inspectedTarget?.kind === 'device' ? <Cpu size={14} /> : <SlidersHorizontal size={14} />}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-bold text-slate-100 truncate leading-tight">
+                        {inspectedTarget?.obj?.name || 'Edit Objek 3D'}
+                      </div>
+                      <div className="text-[10px] font-medium text-slate-400 truncate mt-0.5">
+                        {typeBadge}
+                      </div>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveDrawer(null);
+                      setSelectedObj(null);
+                      setTransformMode('select');
+                    }}
+                    className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                    title="Tutup Inspector"
+                  >
+                    <X size={14} />
+                  </button>
                 </div>
-              )}
 
-              {/* 3. Ubah Tipe Dinding 1-Klik (Polos / Pintu / Jendela / Kaca) */}
-              {inspectedTarget?.obj && !['furniture', 'text_label', 'custom_group', 'room'].includes(inspectedTarget.obj.type) && inspectedTarget.kind !== 'device' && (
-                <div className="space-y-1 pt-1.5 border-t border-slate-700/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tipe Dinding</span>
-                  <div className="grid grid-cols-2 gap-1">
+                {/* Scrollable Inspector Body */}
+                <div className="flex-1 overflow-y-auto p-3 space-y-2.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600/40 hover:[&::-webkit-scrollbar-thumb]:bg-slate-500/60">
+                  {/* 1. Compact 4-Column Segmented Transform Bar */}
+                  <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950/55 border border-slate-700/60">
                     {[
-                      { id: 'wall', label: 'Dinding Polos' },
-                      { id: 'door_wall', label: '+ Pintu' },
-                      { id: 'window_wall', label: '+ Jendela' },
-                      { id: 'glass_wall', label: 'Partisi Kaca' },
-                    ].map((wt) => {
-                      const isCur = (inspectedTarget.obj.type || 'wall') === wt.id;
+                      { mode: 'select', label: 'Pilih', icon: MousePointer2 },
+                      { mode: 'translate', label: 'Geser', icon: Move },
+                      { mode: 'rotate', label: 'Putar', icon: RotateCcw },
+                      { mode: 'scale', label: 'Ukuran', icon: Maximize },
+                    ].map((tool) => {
+                      const IconComp = tool.icon;
+                      const isAct = transformMode === tool.mode;
                       return (
                         <button
-                          key={wt.id}
+                          key={tool.mode}
                           type="button"
-                          onClick={() => updateInspectedWallType(wt.id)}
-                          className={`py-1 px-2 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
-                            isCur
-                              ? 'bg-blue-500/15 text-blue-500 border-blue-500/40'
-                              : 'bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-700/70'
+                          onClick={() => setTransformMode(tool.mode)}
+                          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all duration-150 cursor-pointer ${
+                            isAct
+                              ? 'bg-blue-600 text-white shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
                           }`}
                         >
-                          {wt.label}
+                          <IconComp size={13} />
+                          <span>{tool.label}</span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
-              )}
 
-              {/* 3b. Pengaturan Jendela (Jumlah 1–4, Gabung Memanjang, Lebar Jendela, Posisi Cepat) */}
-              {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && WINDOW_DRAG_TYPES.has(inspectedTarget.obj.type) && (() => {
-                const layout = getWallWindowsLayout(inspectedTarget.obj);
-                const wallW = inspectedTarget.obj.scale?.[0] || 1;
-                const currentWinMeters = layout.winLocalW * wallW;
-                const maxWinMeters = Math.max(0.5, ((1 - 0.04) * wallW) / layout.count);
-                const singleWin = layout.windows[0];
-                const isSingleLeft = layout.count === 1 && singleWin && Math.abs(singleWin.centerX - singleWin.minOffset) < 0.015;
-                const isSingleCenter = layout.count === 1 && singleWin && Math.abs(singleWin.centerX) < 0.015;
-                const isSingleRight = layout.count === 1 && singleWin && Math.abs(singleWin.centerX - singleWin.maxOffset) < 0.015;
-                return (
-                  <div className="space-y-2 pt-1.5 border-t border-slate-700/70">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                        Jendela ({layout.count})
+                  {/* 2. Putar Cepat (-90° / +45° / +90°) */}
+                  {inspectedTarget && (
+                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-1.5">
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
+                        Putar Cepat
                       </span>
-                      <span className="text-[10px] text-slate-400">
-                        Drag di 3D untuk geser
-                      </span>
-                    </div>
-
-                    {/* Pilih Jumlah Jendela (1 - 4) */}
-                    <div className="grid grid-cols-4 gap-1">
-                      {[1, 2, 3, 4].map((cnt) => {
-                        const isAct = layout.count === cnt;
-                        return (
-                          <button
-                            key={cnt}
-                            type="button"
-                            onClick={() => updateInspectedWindowCount(cnt)}
-                            className={`py-1 rounded-lg text-[11px] font-bold font-mono transition-colors cursor-pointer border ${
-                              isAct
-                                ? 'bg-blue-500/15 text-blue-500 border-blue-500/40'
-                                : 'bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-700/70'
-                            }`}
-                            title={`Pasang ${cnt} jendela di dinding ini`}
-                          >
-                            {cnt}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Aksi Cepat Susunan (Gabung Memanjang / Pisahkan Rata) saat > 1 jendela */}
-                    {layout.count > 1 && (
-                      <div className="grid grid-cols-2 gap-1">
-                        <button
-                          type="button"
-                          onClick={mergeInspectedWindows}
-                          className="py-1 px-2 rounded-lg text-[11px] font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 border border-blue-500/35 transition-colors cursor-pointer"
-                          title="Rapatkan semua jendela tanpa sekat agar menyatu memanjang"
-                        >
-                          Gabung Panjang
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => updateInspectedWindowCount(layout.count)}
-                          className="py-1 px-2 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700/70 transition-colors cursor-pointer"
-                          title="Pisahkan dan ratakan jarak antar jendela"
-                        >
-                          Ratakan Jarak
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Lebar per Jendela (Meter) */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold text-slate-400">Lebar Jendela</span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => updateInspectedWindowWidth(currentWinMeters - 0.5)}
-                          disabled={currentWinMeters <= 0.55}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-slate-800 hover:bg-blue-500/15 hover:text-blue-500 disabled:opacity-40 text-slate-200 border border-slate-700/70 text-xs font-bold cursor-pointer"
-                          title="Perkecil lebar jendela (-0.5m)"
-                        >
-                          −
-                        </button>
-                        <input
-                          type="number"
-                          step="0.25"
-                          min="0.5"
-                          max={Number(maxWinMeters.toFixed(2))}
-                          value={Number(currentWinMeters.toFixed(2))}
-                          onChange={(e) => updateInspectedWindowWidth(e.target.value)}
-                          className="w-14 px-1.5 py-0.5 rounded-md bg-slate-800 border border-slate-700/80 text-slate-100 font-mono tabular-nums text-[11px] text-center outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => updateInspectedWindowWidth(currentWinMeters + 0.5)}
-                          disabled={currentWinMeters >= maxWinMeters - 0.05}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-slate-800 hover:bg-blue-500/15 hover:text-blue-500 disabled:opacity-40 text-slate-200 border border-slate-700/70 text-xs font-bold cursor-pointer"
-                          title="Perlebar jendela (+0.5m)"
-                        >
-                          +
-                        </button>
-                        <span className="text-[10px] text-slate-400 font-mono">m</span>
-                      </div>
-                    </div>
-
-                    {/* Preset Cepat Kiri / Tengah / Kanan untuk 1 Jendela */}
-                    {layout.count === 1 && singleWin && (singleWin.maxOffset - singleWin.minOffset) >= 0.01 && (
                       <div className="grid grid-cols-3 gap-1">
                         {[
-                          { label: 'Kiri', val: singleWin.minOffset, active: isSingleLeft },
-                          { label: 'Tengah', val: 0, active: isSingleCenter },
-                          { label: 'Kanan', val: singleWin.maxOffset, active: isSingleRight },
-                        ].map((pos) => (
+                          { label: '-90°', deg: -90 },
+                          { label: '+45°', deg: 45 },
+                          { label: '+90°', deg: 90 },
+                        ].map((rot) => (
                           <button
-                            key={pos.label}
+                            key={rot.label}
                             type="button"
-                            onClick={() => updateInspectedWindowOffsetAt(0, pos.val, true)}
-                            className={`py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
-                              pos.active
-                                ? 'bg-blue-500/15 text-blue-500 border-blue-500/40'
-                                : 'bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-700/70'
-                            }`}
+                            onClick={() => rotateInspectedByDeg(rot.deg)}
+                            className="py-1.5 rounded-lg bg-slate-900/70 hover:bg-blue-500/20 hover:text-blue-300 hover:border-blue-500/40 text-slate-200 border border-slate-700/60 text-[11px] font-semibold font-mono tabular-nums transition-all duration-150 cursor-pointer"
                           >
-                            {pos.label}
+                            {rot.label}
                           </button>
                         ))}
                       </div>
-                    )}
-                  </div>
-                );
-              })()}
+                    </div>
+                  )}
 
-              {/* 4. Ukuran / Dimensi (Panjang X, Tinggi Y, Lebar Z) */}
-              {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && inspectedTarget.obj.type !== 'custom_group' && (
-                <div className="space-y-1 pt-1.5 border-t border-slate-700/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    {inspectedTarget.obj.type === 'furniture' ? 'Skala Ukuran (X / Y / Z)' : 'Dimensi Meter (P / T / L)'}
-                  </span>
-                  <div className="grid grid-cols-3 gap-1">
-                    {[
-                      { label: 'P', val: inspectedScale.x, idx: 0 },
-                      { label: 'T', val: inspectedScale.y, idx: 1 },
-                      { label: 'L', val: inspectedScale.z, idx: 2 },
-                    ].map((dim) => (
-                      <div
-                        key={dim.label}
-                        className="flex items-center gap-1 px-1.5 py-1 rounded-lg bg-slate-800 border border-slate-700/80 text-[11px]"
-                      >
-                        <span className="text-slate-400 font-bold">{dim.label}</span>
-                        <input
-                          type="number"
-                          step="0.25"
-                          min="0.1"
-                          value={Number(dim.val).toFixed(2)}
-                          onChange={(e) => updateInspectedScale(dim.idx, e.target.value)}
-                          className="w-full bg-transparent text-slate-100 font-mono tabular-nums text-[11px] outline-none text-right"
+                  {/* 2b. Multi-Widget Configurator untuk Perangkat IoT (Tambah/Hapus Widget, Tipe, Field, Posisi Drag 3m) */}
+                  {inspectedTarget?.kind === 'device' && inspectedTarget?.obj?.id && (() => {
+                    const devObj = inspectedTarget.obj;
+                    const devCfg = normalizeDeviceHudConfig(deviceHudConfigs[devObj.id]);
+                    const widgets = devCfg.widgets || [];
+                    const devStatus = devObj.status === 'online';
+                    const availableFields = getDeviceAvailableMetrics(devObj, devStatus);
+
+                    const activeWidget = widgets.find((w) => w.id === activeDeviceWidgetId) || widgets[0] || null;
+
+                    const addWidget = (type) => {
+                      const created = createDeviceWidget(type, widgets.length);
+                      handleUpdateDeviceHudConfig(devObj.id, { widgets: [...widgets, created] });
+                      setActiveDeviceWidgetId(created.id);
+                    };
+
+                    const updateActiveWidget = (patch) => {
+                      if (!activeWidget) return;
+                      const nextWidgets = widgets.map((w) =>
+                        w.id === activeWidget.id ? normalizeSingleDeviceWidget({ ...w, ...patch }) : w
+                      );
+                      handleUpdateDeviceHudConfig(devObj.id, { widgets: nextWidgets });
+                    };
+
+                    const removeWidget = (widgetId) => {
+                      const nextWidgets = widgets.filter((w) => w.id !== widgetId);
+                      handleUpdateDeviceHudConfig(devObj.id, { widgets: nextWidgets });
+                      if (activeDeviceWidgetId === widgetId) {
+                        setActiveDeviceWidgetId(nextWidgets[0]?.id || null);
+                      }
+                    };
+
+                    const getModeLabel = (typeId) => DEVICE_HUD_MODES.find((m) => m.id === typeId)?.label || typeId;
+
+                    return (
+                      <div className="space-y-2.5">
+                        {/* Daftar Widget Aktif + Tombol Tambah Widget */}
+                        <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em]">
+                              Widget Perangkat ({widgets.length})
+                            </span>
+                            <span className="text-[9.5px] text-sky-400/90 font-medium">
+                              Drag di 3D
+                            </span>
+                          </div>
+
+                          {/* Daftar Widget Terpasang */}
+                          {widgets.length > 0 ? (
+                            <div className="flex flex-col gap-1">
+                              {widgets.map((w, idx) => {
+                                const isAct = activeWidget?.id === w.id;
+                                const label = w.title?.trim() || `${getModeLabel(w.type)} #${idx + 1}`;
+                                return (
+                                  <div
+                                    key={w.id}
+                                    onClick={() => setActiveDeviceWidgetId(w.id)}
+                                    className={`flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
+                                      isAct
+                                        ? 'bg-blue-500/20 text-blue-200 border-blue-500/50'
+                                        : 'bg-slate-900/65 hover:bg-slate-800 text-slate-200 border-slate-700/60'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${w.type === 'switch' ? 'bg-emerald-400' : 'bg-sky-400'}`} />
+                                      <span className="truncate">{label}</span>
+                                      {w.field && (
+                                        <span className="text-[9.5px] font-mono text-slate-400 truncate">({w.field})</span>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        removeWidget(w.id);
+                                      }}
+                                      className="w-5 h-5 rounded-md flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer shrink-0"
+                                      title="Hapus widget ini"
+                                    >
+                                      <X size={11} />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="text-[10.5px] text-slate-400 py-1">
+                              Belum ada widget. Tambah di bawah:
+                            </div>
+                          )}
+
+                          {/* Tombol Tambah Widget Cepat */}
+                          <div className="pt-1.5 border-t border-slate-700/50 space-y-1">
+                            <span className="text-[9.5px] font-semibold text-slate-400 uppercase tracking-[0.06em] block">
+                              + Tambah Widget
+                            </span>
+                            <div className="grid grid-cols-3 gap-1">
+                              {DEVICE_HUD_MODES.map((m) => (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => addWidget(m.id)}
+                                  title={m.desc}
+                                  className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
+                                    m.id === 'switch'
+                                      ? 'bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-300 border-emerald-500/35 col-span-2'
+                                      : 'bg-slate-900/75 hover:bg-blue-500/20 hover:text-blue-300 text-slate-200 border-slate-700/60'
+                                  }`}
+                                >
+                                  + {m.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Editor Widget Terpilih */}
+                        {activeWidget && (
+                          <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em]">
+                                Edit Widget Terpilih
+                              </span>
+                              <span className="text-[10px] font-semibold text-sky-300">
+                                {getModeLabel(activeWidget.type)}
+                              </span>
+                            </div>
+
+                            {/* Tipe Widget */}
+                            <div className="grid grid-cols-3 gap-1">
+                              {DEVICE_HUD_MODES.map((m) => {
+                                const isAct = activeWidget.type === m.id;
+                                return (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => updateActiveWidget({ type: m.id })}
+                                    className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
+                                      isAct
+                                        ? 'bg-blue-500/20 text-blue-300 border-blue-500/50'
+                                        : 'bg-slate-900/70 hover:bg-slate-800 text-slate-300 border-slate-700/60'
+                                    }`}
+                                  >
+                                    {m.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Label Kustom */}
+                            <div className="space-y-1">
+                              <span className="text-[9.5px] font-medium text-slate-400 block">Label Widget (Opsional)</span>
+                              <input
+                                type="text"
+                                value={activeWidget.title || ''}
+                                onChange={(e) => updateActiveWidget({ title: e.target.value })}
+                                placeholder={activeWidget.type === 'switch' ? 'Contoh: Saklar Lampu' : devObj.name}
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-slate-700/70 focus:border-blue-500/70 text-[11px] text-slate-100 placeholder-slate-500 outline-none"
+                              />
+                            </div>
+
+                            {/* Pilih Field Sensor & Toggle Nama/Status (untuk widget data) */}
+                            {activeWidget.type !== 'switch' && (
+                              <>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => updateActiveWidget({ showName: !activeWidget.showName })}
+                                    className={`py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer flex items-center justify-between gap-1 ${
+                                      activeWidget.showName
+                                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                                        : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                    }`}
+                                  >
+                                    <span>Nama</span>
+                                    {activeWidget.showName && <Check size={10} />}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateActiveWidget({ showStatus: !activeWidget.showStatus })}
+                                    className={`py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer flex items-center justify-between gap-1 ${
+                                      activeWidget.showStatus
+                                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                                        : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                    }`}
+                                  >
+                                    <span>Status</span>
+                                    {activeWidget.showStatus && <Check size={10} />}
+                                  </button>
+                                </div>
+
+                                {availableFields.length > 0 && (
+                                  <div className="space-y-1">
+                                    <span className="text-[9.5px] font-medium text-slate-400 block">Sumber Data Sensor</span>
+                                    <div className="flex flex-wrap gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => updateActiveWidget({ field: '' })}
+                                        className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
+                                          !activeWidget.field
+                                            ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
+                                            : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                        }`}
+                                      >
+                                        Otomatis
+                                      </button>
+                                      {availableFields.map((m) => {
+                                        const isOn = activeWidget.field === m.key;
+                                        return (
+                                          <button
+                                            key={m.key}
+                                            type="button"
+                                            onClick={() => updateActiveWidget({ field: m.key })}
+                                            className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
+                                              isOn
+                                                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
+                                                : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                            }`}
+                                          >
+                                            {m.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
+                              </>
+                            )}
+
+                            {/* Posisi Widget dalam Lingkaran Radius 3m */}
+                            <div className="pt-2 border-t border-slate-700/50 space-y-1.5">
+                              <DeviceWidgetPositionPad
+                                offset={activeWidget.offset}
+                                onChange={(nextOffset) => updateActiveWidget({ offset: nextOffset })}
+                                onReset={() => updateActiveWidget({ offset: [0, 1.35, 0] })}
+                              />
+                              <p className="text-[9.5px] text-slate-400 leading-snug">
+                                Seret langsung kartu widget di kanvas 3D untuk memindahkan posisinya (maks 3m).
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* 3. Ubah Tipe Dinding 1-Klik */}
+                  {inspectedTarget?.obj && !['furniture', 'text_label', 'custom_group', 'room'].includes(objType) && inspectedTarget.kind !== 'device' && (
+                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-1.5">
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
+                        Tipe Dinding
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {[
+                          { id: 'wall', label: 'Dinding Polos' },
+                          { id: 'door_wall', label: '+ Pintu' },
+                          { id: 'window_wall', label: '+ Jendela' },
+                          { id: 'glass_wall', label: 'Partisi Kaca' },
+                        ].map((wt) => {
+                          const isCur = (wt.id === 'door_wall' && isDoorObj) || (inspectedTarget.obj.type || 'wall') === wt.id;
+                          return (
+                            <button
+                              key={wt.id}
+                              type="button"
+                              onClick={() => updateInspectedWallType(wt.id)}
+                              className={`py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-all duration-150 cursor-pointer border ${
+                                isCur
+                                  ? 'bg-blue-500/20 text-blue-300 border-blue-500/50 shadow-2xs'
+                                  : 'bg-slate-900/70 hover:bg-slate-800 text-slate-200 border-slate-700/60'
+                              }`}
+                            >
+                              {wt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3a. Konfigurasi Pintu (Model, Posisi, Warna Pintu & Kusen) */}
+                  {isDoorObj && (
+                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-3">
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
+                          Model Daun Pintu
+                        </span>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {DOOR_STYLES.map((ds, idx) => {
+                            const curStyle = inspectedTarget.obj.doorStyle || 'wood';
+                            const isAct = curStyle === ds.id;
+                            const isLastOdd = DOOR_STYLES.length % 2 === 1 && idx === DOOR_STYLES.length - 1;
+                            return (
+                              <button
+                                key={ds.id}
+                                type="button"
+                                onClick={() => updateInspectedDoorStyle(ds.id)}
+                                title={ds.desc}
+                                className={`py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-all duration-150 cursor-pointer border text-left truncate flex items-center justify-between gap-1 ${
+                                  isLastOdd ? 'col-span-2' : ''
+                                } ${
+                                  isAct
+                                    ? 'bg-blue-500/20 text-blue-300 border-blue-500/50 shadow-2xs'
+                                    : 'bg-slate-900/70 hover:bg-slate-800 text-slate-200 border-slate-700/60'
+                                }`}
+                              >
+                                <span className="truncate">{ds.label}</span>
+                                {isAct && <Check size={11} className="shrink-0 text-blue-400" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
+                          Posisi Bukaan
+                        </span>
+                        <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-slate-950/55 border border-slate-700/60">
+                          {[
+                            { id: 'door_wall_left', label: 'Kiri' },
+                            { id: 'door_wall', label: 'Tengah' },
+                            { id: 'door_wall_right', label: 'Kanan' },
+                            { id: 'door_wall_double', label: 'Ganda' },
+                          ].map((pos) => {
+                            const isAct = inspectedTarget.obj.type === pos.id;
+                            return (
+                              <button
+                                key={pos.id}
+                                type="button"
+                                onClick={() => updateInspectedWallType(pos.id)}
+                                className={`py-1 rounded-md text-[10.5px] font-semibold transition-all duration-150 cursor-pointer ${
+                                  isAct
+                                    ? 'bg-blue-600 text-white shadow-2xs'
+                                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                                }`}
+                              >
+                                {pos.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-700/50 space-y-3">
+                        <InspectorColorPicker
+                          label="Warna Pintu"
+                          value={inspectedTarget.obj.doorColor}
+                          fallbackValue={inspectedTarget.obj.doorStyle === 'white' ? '#f8fafc' : inspectedTarget.obj.doorStyle === 'glass' ? '#242830' : '#c49a6c'}
+                          presets={DOOR_COLOR_PRESETS}
+                          isCustom={Boolean(inspectedTarget.obj.doorColor)}
+                          onChange={(col) => updateInspectedDoorColor(col)}
+                          onReset={() => updateInspectedDoorColor(null)}
+                          title="Pilih warna bebas untuk daun pintu"
+                        />
+                        <InspectorColorPicker
+                          label="Warna Kusen"
+                          value={inspectedTarget.obj.frameColor}
+                          fallbackValue={inspectedTarget.obj.doorStyle === 'glass' ? '#242830' : '#e5e7eb'}
+                          presets={FRAME_COLOR_PRESETS}
+                          isCustom={Boolean(inspectedTarget.obj.frameColor)}
+                          onChange={(col) => updateInspectedFrameColor(col)}
+                          onReset={() => updateInspectedFrameColor(null)}
+                          title="Pilih warna bebas untuk kusen pintu"
                         />
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    </div>
+                  )}
 
-              {/* 5. Warna & Material Cepat untuk Dinding yang Dipilih */}
-              {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && (
-                <div className="space-y-1.5 pt-1.5 border-t border-slate-700/70">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Warna / Material
-                    </span>
-                    <input
-                      type="color"
-                      value={inspectedTarget.obj.customColor || inspectedTarget.obj.color || WALL_MATERIALS[inspectedTarget.obj.materialPreset]?.swatch || '#e6e4e0'}
-                      onChange={(e) => updateInspectedCustomColor(e.target.value)}
-                      className="w-5 h-5 rounded cursor-pointer border-0 p-0 bg-transparent"
-                      title="Pilih Warna Bebas"
-                    />
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {Object.values(WALL_MATERIALS).map((mat) => (
-                      <button
-                        key={mat.id}
-                        type="button"
-                        onClick={() => {
-                          if (inspectedTarget.obj.type === 'furniture' || inspectedTarget.obj.type === 'text_label') {
-                            updateInspectedCustomColor(mat.swatch);
+                  {/* 3a-ii. Warna Frame Pintu Geser & Jendela Sudut */}
+                  {isFrameOnlyObj && (
+                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5">
+                      <InspectorColorPicker
+                        label={objType === 'sliding_door' ? 'Frame Pintu Geser' : 'Frame Jendela'}
+                        value={inspectedTarget.obj.frameColor}
+                        fallbackValue="#242830"
+                        presets={FRAME_COLOR_PRESETS}
+                        isCustom={Boolean(inspectedTarget.obj.frameColor)}
+                        onChange={(col) => updateInspectedFrameColor(col)}
+                        onReset={() => updateInspectedFrameColor(null)}
+                        title="Pilih warna frame bebas"
+                      />
+                    </div>
+                  )}
+
+                  {/* 3b. Konfigurasi Jendela */}
+                  {isWindowObj && (() => {
+                    const layout = getWallWindowsLayout(inspectedTarget.obj);
+                    const wallW = inspectedTarget.obj.scale?.[0] || 1;
+                    const currentWinMeters = layout.winLocalW * wallW;
+                    const maxWinMeters = Math.max(0.5, ((1 - 0.04) * wallW) / layout.count);
+                    const singleWin = layout.windows[0];
+                    const isSingleLeft = layout.count === 1 && singleWin && Math.abs(singleWin.centerX - singleWin.minOffset) < 0.015;
+                    const isSingleCenter = layout.count === 1 && singleWin && Math.abs(singleWin.centerX) < 0.015;
+                    const isSingleRight = layout.count === 1 && singleWin && Math.abs(singleWin.centerX - singleWin.maxOffset) < 0.015;
+                    return (
+                      <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em]">
+                            Jendela ({layout.count})
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            Drag di 3D untuk geser
+                          </span>
+                        </div>
+
+                        {/* Jumlah Jendela (1 - 4) */}
+                        <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-slate-950/55 border border-slate-700/60">
+                          {[1, 2, 3, 4].map((cnt) => {
+                            const isAct = layout.count === cnt;
+                            return (
+                              <button
+                                key={cnt}
+                                type="button"
+                                onClick={() => updateInspectedWindowCount(cnt)}
+                                className={`py-1 rounded-md text-[11px] font-bold font-mono transition-all duration-150 cursor-pointer ${
+                                  isAct
+                                    ? 'bg-blue-600 text-white shadow-2xs'
+                                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                                }`}
+                                title={`Pasang ${cnt} jendela di dinding ini`}
+                              >
+                                {cnt}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {layout.count > 1 && (
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={mergeInspectedWindows}
+                              className="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 transition-colors cursor-pointer"
+                            >
+                              Gabung Panjang
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateInspectedWindowCount(layout.count)}
+                              className="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-slate-900/70 hover:bg-slate-800 text-slate-200 border border-slate-700/60 transition-colors cursor-pointer"
+                            >
+                              Ratakan Jarak
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Lebar per Jendela (Meter) */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-slate-300">Lebar Jendela</span>
+                          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-950/60 border border-slate-700/60">
+                            <button
+                              type="button"
+                              onClick={() => updateInspectedWindowWidth(currentWinMeters - 0.5)}
+                              disabled={currentWinMeters <= 0.55}
+                              className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-800 disabled:opacity-35 text-slate-200 text-xs font-bold cursor-pointer transition-colors"
+                              title="Perkecil lebar jendela (-0.5m)"
+                            >
+                              −
+                            </button>
+                            <input
+                              type="number"
+                              step="0.25"
+                              min="0.5"
+                              max={Number(maxWinMeters.toFixed(2))}
+                              value={Number(currentWinMeters.toFixed(2))}
+                              onChange={(e) => updateInspectedWindowWidth(e.target.value)}
+                              className="w-12 bg-transparent text-slate-100 font-mono tabular-nums text-[11px] text-center outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
+                            <span className="text-[10px] text-slate-400 font-mono pr-1">m</span>
+                            <button
+                              type="button"
+                              onClick={() => updateInspectedWindowWidth(currentWinMeters + 0.5)}
+                              disabled={currentWinMeters >= maxWinMeters - 0.05}
+                              className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-800 disabled:opacity-35 text-slate-200 text-xs font-bold cursor-pointer transition-colors"
+                              title="Perlebar jendela (+0.5m)"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+
+                        {layout.count === 1 && singleWin && (singleWin.maxOffset - singleWin.minOffset) >= 0.01 && (
+                          <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-950/55 border border-slate-700/60">
+                            {[
+                              { label: 'Kiri', val: singleWin.minOffset, active: isSingleLeft },
+                              { label: 'Tengah', val: 0, active: isSingleCenter },
+                              { label: 'Kanan', val: singleWin.maxOffset, active: isSingleRight },
+                            ].map((pos) => (
+                              <button
+                                key={pos.label}
+                                type="button"
+                                onClick={() => updateInspectedWindowOffsetAt(0, pos.val, true)}
+                                className={`py-1 rounded-md text-[10.5px] font-semibold transition-all duration-150 cursor-pointer ${
+                                  pos.active
+                                    ? 'bg-blue-600 text-white shadow-2xs'
+                                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                                }`}
+                              >
+                                {pos.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="pt-2 border-t border-slate-700/50">
+                          <InspectorColorPicker
+                            label="Frame Jendela"
+                            value={inspectedTarget.obj.frameColor}
+                            fallbackValue="#242830"
+                            presets={FRAME_COLOR_PRESETS}
+                            isCustom={Boolean(inspectedTarget.obj.frameColor)}
+                            onChange={(col) => updateInspectedFrameColor(col)}
+                            onReset={() => updateInspectedFrameColor(null)}
+                            title="Pilih warna bebas untuk frame jendela"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* 4. Dimensi Meter (P / T / L) — Clean Axis Inputs Without Browser Spinners */}
+                  {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && objType !== 'custom_group' && (
+                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-1.5">
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
+                        {objType === 'furniture' ? 'Skala Ukuran (X / Y / Z)' : 'Dimensi (Meter)'}
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[
+                          { label: 'P', full: 'Panjang', accent: 'bg-sky-400', val: inspectedScale.x, idx: 0 },
+                          { label: 'T', full: 'Tinggi', accent: 'bg-emerald-400', val: inspectedScale.y, idx: 1 },
+                          { label: 'L', full: 'Tebal', accent: 'bg-amber-400', val: inspectedScale.z, idx: 2 },
+                        ].map((dim) => (
+                          <div
+                            key={dim.label}
+                            title={dim.full}
+                            className="flex flex-col gap-0.5 px-2 py-1.5 rounded-lg bg-slate-950/60 border border-slate-700/60 focus-within:border-blue-500/70 transition-colors"
+                          >
+                            <div className="flex items-center gap-1">
+                              <span className={`w-1.5 h-1.5 rounded-full ${dim.accent}`} />
+                              <span className="text-[9.5px] font-semibold text-slate-400 uppercase">{dim.label}</span>
+                            </div>
+                            <div className="flex items-baseline gap-0.5">
+                              <input
+                                type="number"
+                                step="0.25"
+                                min="0.1"
+                                value={Number(dim.val).toFixed(2)}
+                                onChange={(e) => updateInspectedScale(dim.idx, e.target.value)}
+                                className="w-full min-w-0 bg-transparent text-slate-100 font-mono tabular-nums text-[12px] font-semibold outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              />
+                              <span className="text-[9.5px] text-slate-500 font-mono shrink-0">m</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 5. Warna & Material Dinding */}
+                  {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && (
+                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5">
+                      <InspectorColorPicker
+                        label="Material & Warna Dinding"
+                        value={inspectedTarget.obj.customColor || inspectedTarget.obj.color || null}
+                        fallbackValue={WALL_MATERIALS[inspectedTarget.obj.materialPreset]?.swatch || '#f2f4f7'}
+                        presets={Object.values(WALL_MATERIALS)}
+                        isCustom={Boolean(inspectedTarget.obj.customColor)}
+                        onChange={(hex, preset) => {
+                          if (preset && objType !== 'furniture' && objType !== 'text_label') {
+                            applyMaterialToSelectionOrAll(preset.id);
                           } else {
-                            applyMaterialToSelectionOrAll(mat.id);
+                            updateInspectedCustomColor(hex);
                           }
                         }}
-                        className="w-6 h-6 rounded-lg border border-slate-600/50 shadow-2xs transition-transform hover:scale-110 cursor-pointer"
-                        style={{ backgroundColor: mat.swatch }}
-                        title={mat.label}
+                        onReset={() => applyMaterialToSelectionOrAll(inspectedTarget.obj.materialPreset || 'matte_slate')}
+                        title="Pilih warna dinding bebas"
                       />
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </div>
-              )}
 
-              {selectedObj?.type === 'wall' && (
-                <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-700/70">
-                  {inspectedTarget?.obj?.type === 'custom_group' && (
+                {/* Sticky Action Footer (Duplicate / Ungroup / Delete) */}
+                {selectedObj?.type === 'wall' && (
+                  <div className="shrink-0 px-3 py-2.5 border-t border-slate-700/70 bg-slate-900/95 flex items-center gap-1.5">
+                    {objType === 'custom_group' && (
+                      <button
+                        type="button"
+                        onClick={handleUngroup}
+                        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/35 text-[11px] font-semibold transition-colors cursor-pointer"
+                        title="Pisahkan Grup agar Tiap Dinding Bisa Diedit"
+                      >
+                        <FolderOpen size={12} /> Pisah
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={handleUngroup}
-                      className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 border border-amber-500/30 text-[11px] font-semibold transition-colors cursor-pointer"
-                      title="Pisahkan Grup agar Tiap Dinding Bisa Diedit"
+                      onClick={handleDuplicateWall}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700/70 text-[11px] font-semibold transition-colors cursor-pointer"
                     >
-                      <FolderOpen size={12} /> Pisah
+                      <Copy size={12} /> Duplikat
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleDuplicateWall}
-                    className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700/70 text-[11px] font-semibold transition-colors cursor-pointer"
-                  >
-                    <Copy size={12} /> Duplikat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDeleteWall}
-                    className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 border border-rose-500/30 text-[11px] font-semibold transition-colors cursor-pointer"
-                  >
-                    <Trash2 size={12} /> Hapus
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+                    <button
+                      type="button"
+                      onClick={handleDeleteWall}
+                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/35 text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      <Trash2 size={12} /> Hapus
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* ── FLOATING LAYERS & INSPEKTOR CARD (Native Surface Tokens: Auto Dark & Light) ── */}
           {effectiveEditMode && !isSidebarPreview && layersPanelOpen && (
@@ -7019,44 +9432,55 @@ export default function FloorPlan({
               fov: isSidebarPreview ? 38 : 40 
             }}
           >
-            <color attach="background" args={[isCapturing ? '#ffffff' : (isLightMode ? '#f3f4f6' : '#0b1120')]} />
-            
-            {/* Adaptive Studio Lighting (Light Daylight / Dark Architectural Night) */}
-            <ambientLight 
-              intensity={(isCapturing ? 1.8 : (isLightMode ? 1.55 : 0.85)) * lightingIntensityScale} 
-              color={lightingMode === 'warm' ? '#fef3c7' : (isLightMode ? '#ffffff' : '#cbd5e1')} 
+            <color attach="background" args={[isCapturing ? '#ffffff' : (isLightMode ? '#f1f5f9' : '#060811')]} />
+
+            {/* Architectural Studio Global Illumination (Crisp White Plaster & Warm Oak Realism) */}
+            <ambientLight
+              intensity={(isCapturing ? 1.85 : 0.72) * lightingIntensityScale}
+              color={lightingMode === 'warm' ? '#fef3c7' : '#f8fafc'}
             />
 
-            {/* Key Sun Directional Light with Soft Architectural Shadows */}
-            <directionalLight 
-              castShadow={!isCapturing && !isSidebarPreview && cameraViewMode !== 'top2d'} 
-              position={[12, 24, 14]} 
-              intensity={(isCapturing ? 0.8 : (isLightMode ? 1.45 : 1.15)) * lightingIntensityScale} 
-              shadow-mapSize={isWidget ? [512, 512] : [2048, 2048]} 
-              shadow-camera-left={-22}
-              shadow-camera-right={22}
-              shadow-camera-top={22}
-              shadow-camera-bottom={-22}
+            {/* Key Sun Directional Light from Upper-Left with Soft Penumbra Corner Shadows */}
+            <directionalLight
+              castShadow={!isCapturing && !isSidebarPreview && cameraViewMode !== 'top2d'}
+              position={[-18, 28, 16]}
+              intensity={(isCapturing ? 0.85 : 1.75) * lightingIntensityScale}
+              shadow-mapSize={isWidget ? [512, 512] : [2048, 2048]}
+              shadow-camera-left={-38}
+              shadow-camera-right={38}
+              shadow-camera-top={38}
+              shadow-camera-bottom={-38}
+              shadow-radius={3.5}
               shadow-bias={-0.00015}
-              color={lightingMode === 'warm' ? '#fde68a' : (isLightMode ? '#fffdf9' : '#e2e8f0')}
+              color={lightingMode === 'warm' ? '#fde68a' : '#fffdf8'}
             />
 
-            {/* Soft Fill Lights */}
-            <directionalLight 
-              position={[-14, 18, -10]} 
-              intensity={(isLightMode ? 0.75 : 0.45) * lightingIntensityScale} 
-              color={isLightMode ? '#f1f5f9' : '#94a3b8'} 
+            {/* Cool Sky & Warm Bounce Fill Lights for Perpendicular Wall Contrast */}
+            <directionalLight
+              position={[16, 20, -14]}
+              intensity={0.52 * lightingIntensityScale}
+              color="#dbeafe"
             />
-            <directionalLight 
-              position={[-8, 12, 16]} 
-              intensity={(isLightMode ? 0.55 : 0.35) * lightingIntensityScale} 
-              color={isLightMode ? '#ffffff' : '#64748b'} 
+            <directionalLight
+              position={[12, 12, 18]}
+              intensity={0.38 * lightingIntensityScale}
+              color="#fffbeb"
             />
-            <hemisphereLight 
-              skyColor={isLightMode ? '#ffffff' : '#94a3b8'} 
-              groundColor={isLightMode ? '#e2e8f0' : '#0f172a'} 
-              intensity={isLightMode ? 0.85 : 0.65} 
+            <hemisphereLight
+              skyColor="#ffffff"
+              groundColor="#d6c5ae"
+              intensity={0.65}
             />
+
+            {/* Offline Virtual Studio Environment (Softboxes for Glass, Satin Oak & Plaster IBL) */}
+            {!isCapturing && !isSidebarPreview && (
+              <Environment resolution={256} frames={1} environmentIntensity={isLightMode ? 0.85 : 0.72}>
+                <Lightformer form="rect" intensity={1.9} color="#ffffff" position={[0, 14, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[24, 24, 1]} />
+                <Lightformer form="rect" intensity={2.4} color="#fff7ed" position={[-12, 8, 8]} rotation={[0, Math.PI / 3, 0]} scale={[14, 10, 1]} />
+                <Lightformer form="rect" intensity={1.35} color="#e0f2fe" position={[14, 7, -6]} rotation={[0, -Math.PI / 2.2, 0]} scale={[14, 8, 1]} />
+                <Lightformer form="rect" intensity={0.95} color="#f8fafc" position={[0, 5, -14]} rotation={[0, 0, 0]} scale={[16, 6, 1]} />
+              </Environment>
+            )}
             
             <Suspense fallback={null}>
               <RoomLayout 
@@ -7081,9 +9505,14 @@ export default function FloorPlan({
                 showRuler={showRuler}
                 snapEnabled={snapEnabled}
                 cameraViewMode={cameraViewMode}
+                deviceHudConfigs={deviceHudConfigs}
+                onUpdateDeviceHudConfig={handleUpdateDeviceHudConfig}
+                activeDeviceWidgetId={activeDeviceWidgetId}
+                onSelectDeviceWidget={setActiveDeviceWidgetId}
+                onRefreshDevices={fetchDevicesLive}
               />
               {!isCapturing && !isSidebarPreview && (
-                <ContactShadows position={[0, -0.98, 0]} opacity={isLightMode ? 0.35 : 0.55} scale={30} blur={2.2} far={4.5} color={isLightMode ? '#334155' : '#020617'} />
+                <ContactShadows position={[0, -0.96, 0]} opacity={isLightMode ? 0.38 : 0.62} scale={55} blur={2.4} far={8} color={isLightMode ? '#334155' : '#020617'} />
               )}
             </Suspense>
           </Canvas>
@@ -7243,27 +9672,33 @@ export default function FloorPlan({
                   <h4 className="font-bold text-[12px] text-slate-100 mb-2.5">Pintu &amp; Jendela</h4>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { type: 'door_wall', symbol: 'door_wall', label: 'Pintu Tengah', title: 'Dinding + Pintu Tengah', scale: [8, 4, 0.35] },
-                      { type: 'door_wall_double', symbol: 'door_wall_double', label: 'Pintu Ganda', title: 'Dinding + Pintu Ganda', scale: [10, 4, 0.35] },
-                      { type: 'sliding_door', symbol: 'sliding_door', label: 'Pintu Geser', title: 'Pintu Geser Kaca', scale: [7, 4, 0.35] },
-                      { type: 'door_wall_left', symbol: 'door_wall_left', label: 'Pintu Kiri', title: 'Dinding + Pintu Kiri', scale: [8, 4, 0.35] },
-                      { type: 'door_wall_right', symbol: 'door_wall_right', label: 'Pintu Kanan', title: 'Dinding + Pintu Kanan', scale: [8, 4, 0.35] },
-                      { type: 'window_wall', symbol: 'window_wall', label: 'Jendela', title: 'Jendela Panorama', scale: [6, 4, 0.35] },
-                      { type: 'french_window', symbol: 'french_window', label: 'Jendela Penuh', title: 'Jendela Kaca Penuh (French Window)', scale: [6.5, 4, 0.35] },
-                      { type: 'bay_window', symbol: 'bay_window', label: 'Jendela Teluk', title: 'Jendela Teluk (Bay Window)', scale: [6, 4, 0.35] },
-                      { type: 'corner_window', symbol: 'corner_window', label: 'Jendela Sudut', title: 'Jendela Sudut 90°', scale: [4.2, 4, 4.2] },
-                      { type: 'glass_wall', symbol: 'glass_wall', label: 'Partisi Kaca', title: 'Partisi Kaca', scale: [4.5, 4, 0.22], materialPreset: 'glass_frosted' },
+                      { key: 'door_wood', type: 'door_wall', doorStyle: 'wood', symbol: 'door_wall', label: 'Pintu Kayu', title: 'Dinding + Pintu Kayu Solid', scale: [8, 4, 0.35] },
+                      { key: 'door_wood_glass', type: 'door_wall', doorStyle: 'wood_glass', symbol: 'door_wood_glass', label: 'Kayu + Kaca', title: 'Pintu Kayu dengan Kaca Tengah Tembus Pandang', scale: [8, 4, 0.35] },
+                      { key: 'door_wood_grid', type: 'door_wall', doorStyle: 'wood_grid', symbol: 'door_wood_grid', label: 'Kayu + Grid', title: 'Pintu Kayu dengan Kaca Sekat Kotak', scale: [8, 4, 0.35] },
+                      { key: 'door_glass', type: 'door_wall', doorStyle: 'glass', symbol: 'door_glass', label: 'Pintu Kaca', title: 'Pintu Kaca Penuh Transparan', scale: [8, 4, 0.35] },
+                      { key: 'door_white', type: 'door_wall', doorStyle: 'white', symbol: 'door_white', label: 'Pintu Putih', title: 'Pintu Interior Putih Minimalis', scale: [8, 4, 0.35] },
+                      { key: 'door_double_wood', type: 'door_wall_double', doorStyle: 'wood', symbol: 'door_wall_double', label: 'Pintu Ganda', title: 'Pintu Ganda Kayu Solid', scale: [10, 4, 0.35] },
+                      { key: 'door_double_glass', type: 'door_wall_double', doorStyle: 'wood_glass', symbol: 'door_double_glass', label: 'Ganda + Kaca', title: 'Pintu Ganda Kayu + Kaca Tengah', scale: [10, 4, 0.35] },
+                      { key: 'sliding_door', type: 'sliding_door', symbol: 'sliding_door', label: 'Pintu Geser', title: 'Pintu Geser Kaca', scale: [7, 4, 0.35] },
+                      { key: 'door_left', type: 'door_wall_left', doorStyle: 'wood', symbol: 'door_wall_left', label: 'Pintu Kiri', title: 'Dinding + Pintu Kiri', scale: [8, 4, 0.35] },
+                      { key: 'door_right', type: 'door_wall_right', doorStyle: 'wood', symbol: 'door_wall_right', label: 'Pintu Kanan', title: 'Dinding + Pintu Kanan', scale: [8, 4, 0.35] },
+                      { key: 'window_wall', type: 'window_wall', symbol: 'window_wall', label: 'Jendela', title: 'Jendela Panorama', scale: [6, 4, 0.35] },
+                      { key: 'french_window', type: 'french_window', symbol: 'french_window', label: 'Jendela Penuh', title: 'Jendela Kaca Penuh (French Window)', scale: [6.5, 4, 0.35] },
+                      { key: 'bay_window', type: 'bay_window', symbol: 'bay_window', label: 'Jendela Teluk', title: 'Jendela Teluk (Bay Window)', scale: [6, 4, 0.35] },
+                      { key: 'corner_window', type: 'corner_window', symbol: 'corner_window', label: 'Jendela Sudut', title: 'Jendela Sudut 90°', scale: [4.2, 4, 4.2] },
+                      { key: 'glass_wall', type: 'glass_wall', symbol: 'glass_wall', label: 'Partisi Kaca', title: 'Partisi Kaca', scale: [4.5, 4, 0.22], materialPreset: 'glass_frosted' },
                     ]
                       .filter((item) => matchesSearch(item.label) || matchesSearch(item.title))
                       .map((item) => (
                         <button
-                          key={item.type}
+                          key={item.key}
                           type="button"
                           onClick={() =>
                             handleAddWall({
                               type: item.type,
                               scale: item.scale,
                               name: item.title,
+                              ...(item.doorStyle ? { doorStyle: item.doorStyle } : {}),
                               ...(item.materialPreset ? { materialPreset: item.materialPreset } : {}),
                             })
                           }

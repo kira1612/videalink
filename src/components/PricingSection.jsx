@@ -91,10 +91,10 @@ export default function PricingSection({ lang = 'id', activeTheme }) {
     {
       id: 'pro',
       name: 'Pro IoT',
-      tier: isId ? 'Tim & Kantor' : 'Teams & Office',
+      tier: isId ? 'Proyek Aktif' : 'Active Projects',
       description: isId
-        ? 'Untuk tim engineer, smart office, dan proyek produksi aktif.'
-        : 'For engineering teams, smart offices, and active production fleets.',
+        ? 'Untuk smart home penuh, rumah bertingkat, dan beberapa project IoT aktif.'
+        : 'For full smart homes, multi-floor setups, and multiple active IoT projects.',
       monthly: 149000,
       yearly: 1430000,
       popular: true,
@@ -113,8 +113,8 @@ export default function PricingSection({ lang = 'id', activeTheme }) {
       name: 'Enterprise',
       tier: isId ? 'Skala Penuh' : 'Full Scale',
       description: isId
-        ? 'Untuk deployment industrial, multi-gedung, dan armada besar.'
-        : 'For industrial deployments, multi-building setups, and large fleets.',
+        ? 'Untuk ekosistem smart home skala besar dan koleksi project IoT tanpa batas.'
+        : 'For large smart home ecosystems and unlimited IoT project collections.',
       monthly: 499000,
       yearly: 4790000,
       popular: false,

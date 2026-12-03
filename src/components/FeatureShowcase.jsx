@@ -145,6 +145,13 @@ export const THEMES = [
 // pergantian selesai, menunggu decode() gambar baru sebelum animasi dimulai, dan
 // mempertahankan struktur DOM tunggal antara mode frameless & framed agar transisi
 // antar fitur 01..07 benar-benar mulus tanpa kedip atau lompatan layout.
+const VALID_THEME_COLORS = new Set(['blue', 'cyan', 'emerald', 'violet', 'rose', 'amber']);
+
+function getThemeColorKey(themeId = '') {
+  const colorKey = String(themeId).replace(/^dark-|^light-/, '');
+  return VALID_THEME_COLORS.has(colorKey) ? colorKey : 'violet';
+}
+
 function CrossfadeImage({ src, alt, glow, primary, fit = 'cover', aspectRatio = '16 / 9', direction = 1, frameless = false, vertical = false, pureFade = false }) {
   const [slots, setSlots] = useState([
     { src, fit, error: false },
@@ -426,7 +433,7 @@ function getFeatures(t) {
     },
     {
       id: 'realtime', icon: Activity, labelKey: 'featRealtime', descKey: 'featRealtimeDesc',
-      image: '/assets/dashboard-live.jpg?v=2',
+      image: '/assets/dashboard-drag-drop.jpg',
       glow: 'rgba(6,182,212,0.4)',
     },
     {
@@ -870,13 +877,19 @@ function Room3DPopUIOverlay({ active, primary, glow, lang }) {
 }
 
 // ── DASHBOARD POP UI OVERLAY (Layered 3D Glassmorphic Floating Cards) ─────────
-function DashboardPopUIOverlay({ active, primary, glow, lang }) {
+function DashboardPopUIOverlay({ active, primary, glow, lang, slide = 0, themeId = 'dark-violet' }) {
   const [lampOn, setLampOn] = useState(true);
   const silk = getSilkPaletteTokens(primary);
+  const isEditSlide = slide === 1;
+  const themeColorKey = getThemeColorKey(themeId);
 
   const checklistItems = lang === 'id'
-    ? ['Drag-and-Drop Layout', 'Grafik Area & Gauge', 'Sinkronisasi Real-Time']
-    : ['Drag-and-Drop Layout', 'Area & Gauge Charts', 'Real-Time Sync'];
+    ? (isEditSlide
+        ? ['Drag & Drop Bebas', 'Atur Lebar & Tinggi', 'Katalog Widget Instan']
+        : ['Layout Kustom Per Akun', 'Grafik Area & Gauge', 'Sinkronisasi Real-Time'])
+    : (isEditSlide
+        ? ['Free Drag & Drop', 'Resize Width & Height', 'Instant Widget Catalog']
+        : ['Per-User Custom Layout', 'Area & Gauge Charts', 'Real-Time Sync']);
 
   return (
     <>
@@ -919,30 +932,30 @@ function DashboardPopUIOverlay({ active, primary, glow, lang }) {
         className={`pop-ui-card pop-card-tl pop-from-tl pop-delay-1 ${active ? 'pop-visible' : 'pop-hidden'}`}
         style={{
           position: 'absolute',
-          top: -22,
-          left: -16,
+          top: -26,
+          left: -26,
           zIndex: 12,
           width: 'auto',
-          minWidth: 204,
-          maxWidth: 236,
-          padding: '12px 14px',
-          borderRadius: 18,
-          background: 'rgba(13, 18, 34, 0.86)',
+          minWidth: 184,
+          maxWidth: 218,
+          padding: '10px 12px',
+          borderRadius: 16,
+          background: 'rgba(13, 18, 34, 0.88)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.20)',
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 20px 44px -12px rgba(0,0,0,0.85), 0 0 24px -6px ${glow}`,
+          border: '1px solid rgba(255, 255, 255, 0.18)',
+          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.24), 0 18px 40px -12px rgba(0,0,0,0.85), 0 0 22px -6px ${glow}`,
           pointerEvents: 'none',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
           {checklistItems.map((label, idx) => (
-            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span
                 style={{
-                  width: 18,
-                  height: 18,
-                  borderRadius: 6,
+                  width: 16,
+                  height: 16,
+                  borderRadius: 5,
                   background: `linear-gradient(135deg, ${primary}, ${silk.right})`,
                   boxShadow: `0 4px 10px ${primary}55`,
                   display: 'inline-flex',
@@ -951,11 +964,11 @@ function DashboardPopUIOverlay({ active, primary, glow, lang }) {
                   flexShrink: 0,
                 }}
               >
-                <Check size={11} strokeWidth={3} color="#06101c" />
+                <Check size={10} strokeWidth={3} color="#06101c" />
               </span>
               <span
                 style={{
-                  fontSize: 11.5,
+                  fontSize: 11,
                   fontWeight: 600,
                   color: 'rgba(255, 255, 255, 0.90)',
                   fontFamily: 'Inter, system-ui, sans-serif',
@@ -971,30 +984,30 @@ function DashboardPopUIOverlay({ active, primary, glow, lang }) {
         </div>
       </div>
 
-      {/* ── 2. Mid-Right Pop Pill: Live Widgets Badge ── */}
+      {/* ── 2. Upper-Right Pop Pill: Live Widgets / Edit Layout Badge ── */}
       <div
         className={`pop-ui-card pop-card-mr pop-from-mr pop-delay-2 ${active ? 'pop-visible' : 'pop-hidden'}`}
         style={{
           position: 'absolute',
-          top: '30%',
-          right: -22,
+          top: '15%',
+          right: -26,
           zIndex: 13,
-          padding: '10px 16px',
-          borderRadius: 16,
+          padding: '8px 14px',
+          borderRadius: 14,
           background: `linear-gradient(135deg, ${primary} 0%, ${silk.right} 100%)`,
-          border: '1px solid rgba(255, 255, 255, 0.38)',
-          boxShadow: `inset 0 1px 1px rgba(255,255,255,0.45), 0 18px 38px -8px ${primary}88, 0 10px 24px -8px rgba(0,0,0,0.75)`,
+          border: '1px solid rgba(255, 255, 255, 0.36)',
+          boxShadow: `inset 0 1px 1px rgba(255,255,255,0.42), 0 16px 34px -8px ${primary}88, 0 10px 22px -8px rgba(0,0,0,0.75)`,
           display: 'inline-flex',
           alignItems: 'center',
-          gap: 8,
+          gap: 7,
           pointerEvents: 'none',
         }}
       >
-        <Activity size={15} strokeWidth={2.5} color="#050b14" />
+        <Activity size={14} strokeWidth={2.5} color="#050b14" />
         <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
           <span
             style={{
-              fontSize: 11.5,
+              fontSize: 10.5,
               fontWeight: 800,
               letterSpacing: '0.02em',
               color: '#050b14',
@@ -1002,45 +1015,45 @@ function DashboardPopUIOverlay({ active, primary, glow, lang }) {
               textTransform: 'uppercase',
             }}
           >
-            LIVE WIDGET
+            {isEditSlide ? 'EDIT LAYOUT' : 'LIVE WIDGET'}
           </span>
           <span
             style={{
-              fontSize: 10,
+              fontSize: 9.5,
               fontWeight: 700,
               color: 'rgba(5, 11, 20, 0.78)',
               fontFamily: 'Inter, system-ui, sans-serif',
             }}
           >
-            Drag &amp; Drop
+            {isEditSlide ? 'Drag & Drop' : 'Real-Time Sync'}
           </span>
         </div>
       </div>
 
-      {/* ── 3. Bottom-Right Pop Card: TOTAL DEVICES KPI Card ── */}
+      {/* ── 3. Bottom-Right Pop Card: TOTAL DEVICES KPI (Slide 1 only; hidden on Drag & Drop slide) ── */}
       <div
-        className={`pop-ui-card pop-card-br pop-from-br pop-delay-3 ${active ? 'pop-visible' : 'pop-hidden'}`}
+        className={`pop-ui-card pop-card-br pop-from-br pop-delay-3 ${active && !isEditSlide ? 'pop-visible' : 'pop-hidden'}`}
         style={{
           position: 'absolute',
           bottom: -24,
-          right: -14,
+          right: -22,
           zIndex: 13,
-          width: 238,
-          padding: '13px 15px 14px',
-          borderRadius: 16,
+          width: 214,
+          padding: '11px 13px 12px',
+          borderRadius: 15,
           overflow: 'hidden',
           background: `linear-gradient(145deg, ${silk.deepRgba(0.95)} 0%, ${silk.surfaceRgba(0.92)} 100%)`,
           backdropFilter: 'blur(22px)',
           WebkitBackdropFilter: 'blur(22px)',
           border: `1px solid ${primary}48`,
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.14), 0 22px 44px -10px rgba(0,0,0,0.9), 0 0 26px -8px ${glow}`,
+          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.14), 0 20px 42px -10px rgba(0,0,0,0.9), 0 0 24px -8px ${glow}`,
           pointerEvents: 'none',
           transition: 'border-color 0.45s ease, box-shadow 0.45s ease',
         }}
       >
         {/* Subtle decorative CPU chip watermark on right */}
         <Cpu
-          size={62}
+          size={54}
           strokeWidth={1.4}
           color={`${primary}30`}
           style={{
@@ -1051,10 +1064,10 @@ function DashboardPopUIOverlay({ active, primary, glow, lang }) {
           }}
         />
 
-        {/* Top row: TOTAL DEVICES + 0/2 Aktif badge */}
-        <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+        {/* Top row */}
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
           <span style={{
-            fontSize: 10,
+            fontSize: 9.5,
             fontWeight: 700,
             letterSpacing: '0.05em',
             color: 'rgba(148, 163, 184, 0.88)',
@@ -1066,63 +1079,59 @@ function DashboardPopUIOverlay({ active, primary, glow, lang }) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: 4,
-            fontSize: 10,
+            fontSize: 9.5,
             fontWeight: 600,
             color: 'rgba(226, 232, 240, 0.92)',
             background: 'rgba(15, 23, 42, 0.72)',
             border: '1px solid rgba(148, 163, 184, 0.22)',
-            padding: '2.5px 8px',
+            padding: '2px 7px',
             borderRadius: 999,
             fontFamily: 'Inter, system-ui, sans-serif',
           }}>
-            <CheckCircle2 size={10.5} color="rgba(203, 213, 225, 0.85)" />
-            <span>{lang === 'id' ? '0/2 Aktif' : '0/2 Active'}</span>
+            <CheckCircle2 size={10} color="#34d399" />
+            <span>{lang === 'id' ? '3/3 Aktif' : '3/3 Active'}</span>
           </span>
         </div>
 
-        {/* Main figure: 2 Unit */}
         <div style={{
           position: 'relative',
           zIndex: 1,
-          fontSize: 22,
+          fontSize: 20,
           fontWeight: 800,
           color: '#ffffff',
           letterSpacing: '-0.025em',
           lineHeight: 1.15,
-          marginBottom: 12,
+          marginBottom: 10,
           fontFamily: 'Inter, system-ui, sans-serif',
         }}>
-          2 Unit
+          3 Unit
         </div>
 
-        {/* Divider */}
         <div style={{
           position: 'relative',
           zIndex: 1,
           height: 1,
           background: 'rgba(255, 255, 255, 0.08)',
-          marginBottom: 9,
+          marginBottom: 8,
         }} />
 
-        {/* Footer: Ketersediaan Node + 0 / 2 Unit (0%) */}
         <div style={{
           position: 'relative',
           zIndex: 1,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: 7,
+          marginBottom: 6,
           fontFamily: 'Inter, system-ui, sans-serif',
         }}>
-          <span style={{ fontSize: 10.5, fontWeight: 500, color: 'rgba(148, 163, 184, 0.88)' }}>
+          <span style={{ fontSize: 10, fontWeight: 500, color: 'rgba(148, 163, 184, 0.88)' }}>
             {lang === 'id' ? 'Ketersediaan Node' : 'Node Availability'}
           </span>
-          <span style={{ fontSize: 10.5, fontWeight: 600, color: 'rgba(203, 213, 225, 0.90)' }}>
-            0 / 2 Unit (0%)
+          <span style={{ fontSize: 10, fontWeight: 600, color: 'rgba(203, 213, 225, 0.90)' }}>
+            100%
           </span>
         </div>
 
-        {/* Progress Bar Track */}
         <div style={{
           position: 'relative',
           zIndex: 1,
@@ -1131,256 +1140,274 @@ function DashboardPopUIOverlay({ active, primary, glow, lang }) {
           borderRadius: 999,
           background: 'rgba(255, 255, 255, 0.09)',
           overflow: 'hidden',
-        }} />
+        }}>
+          <div style={{ width: '100%', height: '100%', borderRadius: 999, background: primary }} />
+        </div>
       </div>
 
-      {/* ── 4. Bottom-Left Pop Interactive Widget: Lampu Ruang Tamu (MQTT Actuator Control) ── */}
+      {/* ── 4. Bottom-Left Pop Card: Lampu Ruang Tamu (Slide 1) / Katalog Widget (Slide 2) ── */}
       <div
         className={`pop-ui-card pop-card-bl pop-from-bl pop-delay-4 ${active ? 'pop-visible' : 'pop-hidden'}`}
         style={{
           position: 'absolute',
-          bottom: -28,
-          left: -16,
+          bottom: isEditSlide ? -24 : -26,
+          left: isEditSlide ? -28 : -20,
           zIndex: 14,
-          width: 276,
-          padding: '13px 14px 14px',
+          width: isEditSlide ? 172 : 264,
+          padding: isEditSlide ? 4 : '12px 13px 13px',
           borderRadius: 16,
           overflow: 'hidden',
           background: `linear-gradient(145deg, ${silk.deepRgba(0.96)} 0%, ${silk.surfaceRgba(0.93)} 100%)`,
           backdropFilter: 'blur(24px)',
           WebkitBackdropFilter: 'blur(24px)',
           border: `1px solid ${primary}48`,
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.14), 0 26px 54px -12px rgba(0,0,0,0.92), 0 0 28px -8px ${glow}`,
-          pointerEvents: active ? 'auto' : 'none',
-          transition: 'border-color 0.45s ease, box-shadow 0.45s ease',
+          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.14), 0 24px 50px -12px rgba(0,0,0,0.92), 0 0 26px -8px ${glow}`,
+          pointerEvents: active && !isEditSlide ? 'auto' : 'none',
+          transition: 'width 0.35s ease, padding 0.35s ease, border-color 0.45s ease, box-shadow 0.45s ease',
         }}
       >
-        {/* Header Row */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            marginBottom: 11,
-          }}
-        >
-          <div>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 700,
-                color: '#ffffff',
-                letterSpacing: '-0.015em',
-                lineHeight: 1.2,
-                fontFamily: 'Inter, system-ui, sans-serif',
-              }}
-            >
-              {lang === 'id' ? 'Lampu Ruang Tamu' : 'Living Room Light'}
-            </div>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                marginTop: 3,
-                fontSize: 9.5,
-                fontWeight: 500,
-                color: 'rgba(148, 163, 184, 0.85)',
-                fontFamily: 'Inter, system-ui, sans-serif',
-              }}
-            >
-              <Wifi size={10} color={silk.left} />
-              <span>MQTT Actuator Control</span>
-            </div>
-          </div>
-
-          <div
+        {isEditSlide ? (
+          <img
+            src={`/assets/widget-catalog-${themeColorKey}.jpg`}
+            alt={lang === 'id' ? 'Katalog Widget Dashboard' : 'Dashboard Widget Catalog'}
+            loading="lazy"
             style={{
-              width: 26,
-              height: 26,
-              borderRadius: 8,
-              background: `linear-gradient(135deg, ${primary} 0%, ${silk.right} 100%)`,
-              boxShadow: `0 4px 14px ${primary}77`,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
+              display: 'block',
+              width: '100%',
+              height: 'auto',
+              borderRadius: 12,
+              objectFit: 'cover',
             }}
-          >
-            <Zap size={13} color="#ffffff" strokeWidth={2.2} />
-          </div>
-        </div>
-
-        {/* Body Grid: Status & Power Info on Left, Circular Power Dial on Right */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1.22fr 0.78fr',
-            gap: 10,
-            alignItems: 'center',
-          }}
-        >
-          {/* Left: 2 Stacked Info Boxes */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+          />
+        ) : (
+          <>
+            {/* Header Row */}
             <div
               style={{
-                padding: '7px 10px',
-                borderRadius: 10,
-                background: silk.deepRgba(0.75),
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                marginBottom: 10,
               }}
             >
-              <div
-                style={{
-                  fontSize: 9,
-                  fontWeight: 500,
-                  color: 'rgba(148, 163, 184, 0.82)',
-                  marginBottom: 3,
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                {lang === 'id' ? 'Status Perangkat' : 'Device Status'}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span
+              <div>
+                <div
                   style={{
-                    width: 6.5,
-                    height: 6.5,
-                    borderRadius: '50%',
-                    background: lampOn ? '#22c55e' : '#64748b',
-                    boxShadow: lampOn ? '0 0 8px rgba(34, 197, 94, 0.75)' : 'none',
-                    flexShrink: 0,
-                  }}
-                />
-                <span
-                  style={{
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                     fontWeight: 700,
-                    color: lampOn ? '#ffffff' : 'rgba(148, 163, 184, 0.75)',
+                    color: '#ffffff',
+                    letterSpacing: '-0.015em',
+                    lineHeight: 1.2,
                     fontFamily: 'Inter, system-ui, sans-serif',
                   }}
                 >
-                  {lang === 'id' ? (lampOn ? 'Menyala' : 'Mati') : (lampOn ? 'Active' : 'Off')}
-                </span>
+                  {lang === 'id' ? 'Lampu Ruang Tamu' : 'Living Room Light'}
+                </div>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    marginTop: 3,
+                    fontSize: 9.5,
+                    fontWeight: 500,
+                    color: 'rgba(148, 163, 184, 0.85)',
+                    fontFamily: 'Inter, system-ui, sans-serif',
+                  }}
+                >
+                  <Wifi size={10} color={silk.left} />
+                  <span>MQTT Actuator Control</span>
+                </div>
               </div>
-            </div>
 
-            <div
-              style={{
-                padding: '7px 10px',
-                borderRadius: 10,
-                background: silk.deepRgba(0.75),
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-              }}
-            >
               <div
                 style={{
-                  fontSize: 9,
-                  fontWeight: 500,
-                  color: 'rgba(148, 163, 184, 0.82)',
-                  marginBottom: 2,
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                {lang === 'id' ? 'Daya & Topik' : 'Power & Topic'}
-              </div>
-              <div
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  color: '#ffffff',
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                {lampOn ? '18 Watt' : '0 Watt'}
-              </div>
-              <div
-                style={{
-                  fontSize: 8.5,
-                  color: 'rgba(148, 163, 184, 0.72)',
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                  marginTop: 1,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                home/living-room/light
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Circular Interactive ON/OFF Power Dial with Arc Ring */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ position: 'relative', width: 84, height: 84, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg
-                width="84"
-                height="84"
-                viewBox="0 0 84 84"
-                style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
-              >
-                <defs>
-                  <linearGradient id="lampArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor={silk.left} />
-                    <stop offset="55%" stopColor={primary} />
-                    <stop offset="100%" stopColor={silk.right} />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M 18 66 A 34 34 0 1 1 66 66"
-                  fill="none"
-                  stroke={lampOn ? 'url(#lampArcGrad)' : 'rgba(148, 163, 184, 0.22)'}
-                  strokeWidth="5.5"
-                  strokeLinecap="round"
-                  style={{ transition: 'stroke 0.25s ease' }}
-                />
-              </svg>
-
-              <button
-                type="button"
-                aria-label={lampOn ? 'Turn off light' : 'Turn on light'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLampOn((v) => !v);
-                }}
-                style={{
-                  position: 'relative',
-                  zIndex: 1,
-                  width: 54,
-                  height: 54,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: lampOn
-                    ? `radial-gradient(circle at 35% 30%, ${silk.left} 0%, ${primary} 70%, ${silk.right} 100%)`
-                    : 'rgba(30, 41, 59, 0.9)',
-                  boxShadow: lampOn
-                    ? `0 0 22px ${primary}99, inset 0 1px 1px rgba(255,255,255,0.28)`
-                    : 'inset 0 1px 1px rgba(255,255,255,0.08)',
-                  color: '#ffffff',
-                  display: 'flex',
-                  flexDirection: 'column',
+                  width: 24,
+                  height: 24,
+                  borderRadius: 8,
+                  background: `linear-gradient(135deg, ${primary} 0%, ${silk.right} 100%)`,
+                  boxShadow: `0 4px 14px ${primary}77`,
+                  display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 2,
-                  cursor: 'pointer',
-                  transition: 'transform 0.18s ease, background 0.25s ease, box-shadow 0.25s ease',
+                  flexShrink: 0,
                 }}
               >
-                <Power size={16} strokeWidth={2.3} />
-                <span
+                <Zap size={12} color="#ffffff" strokeWidth={2.2} />
+              </div>
+            </div>
+
+            {/* Body Grid: Status & Power Info on Left, Circular Power Dial on Right */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1.22fr 0.78fr',
+                gap: 9,
+                alignItems: 'center',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div
                   style={{
-                    fontSize: 9.5,
-                    fontWeight: 800,
-                    letterSpacing: '0.04em',
-                    fontFamily: 'Inter, system-ui, sans-serif',
+                    padding: '6px 9px',
+                    borderRadius: 10,
+                    background: silk.deepRgba(0.75),
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
                   }}
                 >
-                  {lampOn ? 'ON' : 'OFF'}
-                </span>
-              </button>
+                  <div
+                    style={{
+                      fontSize: 8.5,
+                      fontWeight: 500,
+                      color: 'rgba(148, 163, 184, 0.82)',
+                      marginBottom: 2,
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {lang === 'id' ? 'Status Perangkat' : 'Device Status'}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        background: lampOn ? '#22c55e' : '#64748b',
+                        boxShadow: lampOn ? '0 0 8px rgba(34, 197, 94, 0.75)' : 'none',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: lampOn ? '#ffffff' : 'rgba(148, 163, 184, 0.75)',
+                        fontFamily: 'Inter, system-ui, sans-serif',
+                      }}
+                    >
+                      {lang === 'id' ? (lampOn ? 'Menyala' : 'Mati') : (lampOn ? 'Active' : 'Off')}
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: '6px 9px',
+                    borderRadius: 10,
+                    background: silk.deepRgba(0.75),
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 8.5,
+                      fontWeight: 500,
+                      color: 'rgba(148, 163, 184, 0.82)',
+                      marginBottom: 2,
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {lang === 'id' ? 'Daya & Topik' : 'Power & Topic'}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: '#ffffff',
+                      fontFamily: 'Inter, system-ui, sans-serif',
+                    }}
+                  >
+                    {lampOn ? '18 Watt' : '0 Watt'}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 8,
+                      color: 'rgba(148, 163, 184, 0.72)',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      marginTop: 1,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    home/living-room/light
+                  </div>
+                </div>
+              </div>
+
+              {/* Circular Interactive ON/OFF Power Dial */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ position: 'relative', width: 78, height: 78, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg
+                    width="78"
+                    height="78"
+                    viewBox="0 0 84 84"
+                    style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+                  >
+                    <defs>
+                      <linearGradient id="lampArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor={silk.left} />
+                        <stop offset="55%" stopColor={primary} />
+                        <stop offset="100%" stopColor={silk.right} />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M 18 66 A 34 34 0 1 1 66 66"
+                      fill="none"
+                      stroke={lampOn ? 'url(#lampArcGrad)' : 'rgba(148, 163, 184, 0.22)'}
+                      strokeWidth="5.5"
+                      strokeLinecap="round"
+                      style={{ transition: 'stroke 0.25s ease' }}
+                    />
+                  </svg>
+
+                  <button
+                    type="button"
+                    aria-label={lampOn ? 'Turn off light' : 'Turn on light'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLampOn((v) => !v);
+                    }}
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      width: 50,
+                      height: 50,
+                      borderRadius: '50%',
+                      border: 'none',
+                      background: lampOn
+                        ? `radial-gradient(circle at 35% 30%, ${silk.left} 0%, ${primary} 70%, ${silk.right} 100%)`
+                        : 'rgba(30, 41, 59, 0.9)',
+                      boxShadow: lampOn
+                        ? `0 0 20px ${primary}99, inset 0 1px 1px rgba(255,255,255,0.28)`
+                        : 'inset 0 1px 1px rgba(255,255,255,0.08)',
+                      color: '#ffffff',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 1.5,
+                      cursor: 'pointer',
+                      transition: 'transform 0.18s ease, background 0.25s ease, box-shadow 0.25s ease',
+                    }}
+                  >
+                    <Power size={15} strokeWidth={2.3} />
+                    <span
+                      style={{
+                        fontSize: 9,
+                        fontWeight: 800,
+                        letterSpacing: '0.04em',
+                        fontFamily: 'Inter, system-ui, sans-serif',
+                      }}
+                    >
+                      {lampOn ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </div>
     </>
   );
@@ -2274,11 +2301,19 @@ export default function FeatureShowcase({ t, lang, activeTheme: propTheme, onThe
 
       setScrollProgress(progress);
 
-      const nextIdx = Math.min(features.length - 1, Math.floor(progress * features.length));
+      const exactPos = progress * features.length;
+      const nextIdx = Math.min(features.length - 1, Math.floor(exactPos));
+      const subProgress = exactPos - nextIdx;
       if (nextIdx !== prevIdxRef.current) {
         setDirection(nextIdx > prevIdxRef.current ? 1 : -1);
         prevIdxRef.current = nextIdx;
         setActiveIndex(nextIdx);
+      }
+      if (features[nextIdx]?.id === 'realtime') {
+        const nextSlide = subProgress >= 0.5 ? 1 : 0;
+        setRealtimeSlide((prev) => (prev === nextSlide ? prev : nextSlide));
+      } else {
+        setRealtimeSlide((prev) => (prev === 0 ? prev : 0));
       }
     };
 
@@ -2340,12 +2375,17 @@ export default function FeatureShowcase({ t, lang, activeTheme: propTheme, onThe
     } catch (e) { }
   };
 
+  const [realtimeSlide, setRealtimeSlide] = useState(0);
   const activeFeat = features[activeIndex] || features[0];
   const isColorItem = activeFeat?.isColor;
-  const usesThemeImage = isColorItem || activeFeat?.id === 'realtime';
-  const previewSrc = usesThemeImage ? activeTheme.image : activeFeat.image;
-  const previewGlow = usesThemeImage ? activeTheme.glow : activeFeat.glow;
-  const hasPopUI = activeFeat?.id === 'room3d' || activeFeat?.id === 'realtime';
+  const isRealtimeItem = activeFeat?.id === 'realtime';
+  const themeColorKey = getThemeColorKey(activeTheme?.id);
+  const usesThemeImage = isColorItem || (isRealtimeItem && realtimeSlide === 0);
+  const previewSrc = usesThemeImage
+    ? activeTheme.image
+    : (isRealtimeItem ? `/assets/drag-drop-${themeColorKey}.jpg` : activeFeat.image);
+  const previewGlow = (isColorItem || isRealtimeItem) ? activeTheme.glow : activeFeat.glow;
+  const hasPopUI = activeFeat?.id === 'room3d' || isRealtimeItem;
   const silk = getSilkPaletteTokens(activeTheme?.primary || '#06b6d4');
 
   return (
@@ -2740,6 +2780,8 @@ export default function FeatureShowcase({ t, lang, activeTheme: propTheme, onThe
                   primary={activeTheme.primary}
                   glow={previewGlow}
                   lang={lang}
+                  slide={realtimeSlide}
+                  themeId={activeTheme.id}
                 />
                 <ThemePhoneOverlay
                   active={isColorItem}
