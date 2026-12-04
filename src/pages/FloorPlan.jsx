@@ -771,7 +771,7 @@ function useIsLightMode() {
       try {
         const light = document.documentElement.getAttribute('data-mode') === 'light';
         setIsLight(light);
-      } catch {}
+      } catch { }
     };
     update();
     window.addEventListener('theme-updated', update);
@@ -800,14 +800,14 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
   const walkTime = useRef(0);
   const desiredCamDist = useRef(4.8);
   const currentCamDist = useRef(4.8);
-  
+
   const legL = useRef();
   const legR = useRef();
   const armL = useRef();
   const armR = useRef();
-  
+
   const keys = useRef({ w: false, a: false, s: false, d: false, shift: false });
-  
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -822,7 +822,7 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
     };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
-    
+
     if (orbitRef.current && isExploreMode) {
       orbitRef.current.maxPolarAngle = Math.PI / 2 - 0.12;
       orbitRef.current.minDistance = 0.85;
@@ -834,7 +834,7 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
       desiredCamDist.current = Math.max(1.8, Math.min(7.5, desiredCamDist.current + (e.deltaY > 0 ? 0.5 : -0.5)));
     };
     window.addEventListener('wheel', handleExploreWheel, { passive: true });
-    
+
     return () => {
       _exploreAvatarState.active = false;
       window.removeEventListener('keydown', handleKeyDown);
@@ -851,46 +851,46 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
   useFrame((state, rawDelta) => {
     if (!avatarRef.current) return;
     const delta = Math.min(rawDelta, 0.05);
-    
+
     const speed = keys.current.shift ? 7 : 3.5;
-    
+
     let moveX = 0;
     let moveZ = 0;
-    
+
     if (keys.current.w) moveZ = -1;
     if (keys.current.s) moveZ = 1;
     if (keys.current.a) moveX = -1;
     if (keys.current.d) moveX = 1;
-    
+
     if (moveX !== 0 || moveZ !== 0) {
       // Normalisasi arah agar tidak lebih cepat saat diagonal
       const length = Math.sqrt(moveX * moveX + moveZ * moveZ);
       moveX /= length;
       moveZ /= length;
-      
+
       // Ambil arah kamera saat ini
       const cam = state.camera;
       const camAngle = Math.atan2(cam.position.x - pos.current[0], cam.position.z - pos.current[2]);
-      
+
       // Arah gerak relatif terhadap kamera
       const moveAngle = camAngle + Math.atan2(moveX, moveZ);
-      
+
       // Rotasi karakter secara halus ke arah gerak
       let rotDiff = moveAngle - rot.current;
       while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
       while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
-      
+
       rot.current += rotDiff * 12 * delta;
       avatarRef.current.rotation.y = rot.current;
-      
+
       const dx = Math.sin(moveAngle) * speed * delta;
       const dz = Math.cos(moveAngle) * speed * delta;
-      
+
       // Collision Detection Akurat: Tembok padat memblokir, hanya celah pintu/bukaan yang bisa dilewati
       let nextX = pos.current[0] + dx;
       let nextZ = pos.current[2] + dz;
       const avatarRadius = 0.35;
-      
+
       if (walls) {
         const toLocal = (px, pz, cx, cz, rotY) => {
           const distX = px - cx;
@@ -1036,16 +1036,16 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
         const midX = (pos.current[0] + nextX) / 2;
         const midZ = (pos.current[2] + nextZ) / 2;
         if (checkCollision(nextX, nextZ) || checkCollision(midX, midZ)) {
-           // Sliding sepanjang dinding
-           if (!checkCollision(nextX, pos.current[2]) && !checkCollision(midX, pos.current[2])) nextZ = pos.current[2];
-           else if (!checkCollision(pos.current[0], nextZ) && !checkCollision(pos.current[0], midZ)) nextX = pos.current[0];
-           else { nextX = pos.current[0]; nextZ = pos.current[2]; }
+          // Sliding sepanjang dinding
+          if (!checkCollision(nextX, pos.current[2]) && !checkCollision(midX, pos.current[2])) nextZ = pos.current[2];
+          else if (!checkCollision(pos.current[0], nextZ) && !checkCollision(pos.current[0], midZ)) nextX = pos.current[0];
+          else { nextX = pos.current[0]; nextZ = pos.current[2]; }
         }
       }
-      
+
       pos.current[0] = nextX;
       pos.current[2] = nextZ;
-      
+
       // Animasi Berjalan
       walkTime.current += delta * speed * 2.5;
       const walkAnim = Math.sin(walkTime.current);
@@ -1061,7 +1061,7 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
       if (armL.current) armL.current.rotation.x *= 0.8;
       if (armR.current) armR.current.rotation.x *= 0.8;
     }
-    
+
     avatarRef.current.position.x = pos.current[0];
     avatarRef.current.position.z = pos.current[2];
 
@@ -1069,7 +1069,7 @@ function ThirdPersonAvatar({ orbitRef, walls, isExploreMode = false }) {
     _exploreAvatarState.active = Boolean(isExploreMode);
     _exploreAvatarState.x = pos.current[0];
     _exploreAvatarState.z = pos.current[2];
-    
+
     if (orbitRef.current && isExploreMode) {
       const target = orbitRef.current.target;
       const followAlpha = 1 - Math.exp(-12 * delta);
@@ -1497,9 +1497,9 @@ function getDeviceAvailableMetrics(device, status) {
       const lk = key.toLowerCase();
       const unit = lk.includes('temp') || lk.includes('suhu') ? '°C'
         : lk.includes('hum') || lk.includes('lembab') ? '%'
-        : lk.includes('volt') || lk.includes('tegangan') ? 'V'
-        : lk.includes('watt') || lk.includes('power') || lk.includes('daya') ? 'W'
-        : '';
+          : lk.includes('volt') || lk.includes('tegangan') ? 'V'
+            : lk.includes('watt') || lk.includes('power') || lk.includes('daya') ? 'W'
+              : '';
       const numVal = parseFloat(val);
       items.push({
         key,
@@ -1711,7 +1711,7 @@ function SmartDeviceNode({
           return merged;
         });
       }
-    }).catch(() => {});
+    }).catch(() => { });
 
     return () => { cancelled = true; };
   }, [hasChartWidget, isCapturing, device?.id, device?.data_buckets?.[0]?.id]);
@@ -1977,8 +1977,8 @@ function SmartDeviceNode({
         const pts = hist.length >= 2
           ? hist
           : (status && targetMetric?.rawNum !== null && targetMetric?.rawNum !== undefined
-              ? [targetMetric.rawNum * 0.96, targetMetric.rawNum * 0.99, targetMetric.rawNum * 0.97, targetMetric.rawNum * 1.01, targetMetric.rawNum]
-              : [42, 46, 44, 52, 49, 55, 51]);
+            ? [targetMetric.rawNum * 0.96, targetMetric.rawNum * 0.99, targetMetric.rawNum * 0.97, targetMetric.rawNum * 1.01, targetMetric.rawNum]
+            : [42, 46, 44, 52, 49, 55, 51]);
         const minV = Math.min(...pts);
         const maxV = Math.max(...pts);
         const spanV = Math.max(0.01, maxV - minV);
@@ -2040,11 +2040,10 @@ function SmartDeviceNode({
                     startHtmlCardDrag(e, widget);
                   }
                 }}
-                className={`flex flex-col items-center select-none ${
-                  isEditMode
-                    ? (isDraggingThis ? 'cursor-grabbing scale-[1.03]' : 'cursor-grab hover:scale-[1.02]')
-                    : ''
-                } transition-transform duration-100`}
+                className={`flex flex-col items-center select-none ${isEditMode
+                  ? (isDraggingThis ? 'cursor-grabbing scale-[1.03]' : 'cursor-grab hover:scale-[1.02]')
+                  : ''
+                  } transition-transform duration-100`}
                 style={{ transform: 'translate(-50%, -100%)', width: 'max-content', touchAction: 'none' }}
                 title={isEditMode ? 'Seret widget untuk mengatur posisi (maks radius 3m)' : undefined}
               >
@@ -2260,13 +2259,11 @@ function SmartDeviceNode({
                       onClick={(e) => {
                         if (!isEditMode) toggleSwitchWidget(e);
                       }}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all ${
-                        isEditMode ? 'pointer-events-none opacity-90' : (sendingSwitch ? 'opacity-60 cursor-wait' : 'cursor-pointer')
-                      } ${
-                        status
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition-all ${isEditMode ? 'pointer-events-none opacity-90' : (sendingSwitch ? 'opacity-60 cursor-wait' : 'cursor-pointer')
+                        } ${status
                           ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100 hover:bg-emerald-500/35'
                           : 'bg-white/[0.08] border-white/15 text-slate-200 hover:bg-white/[0.15]'
-                      }`}
+                        }`}
                     >
                       <span className="flex items-center gap-1.5">
                         <Power size={12} /> {sendingSwitch ? 'Mengirim...' : (status ? 'Aktif' : 'Mati')}
@@ -2318,18 +2315,18 @@ const WallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing = f
   };
 
   return (
-    <group 
+    <group
       ref={setCombinedRef}
-      position={wall.position} 
-      rotation={wall.rotation} 
+      position={wall.position}
+      rotation={wall.rotation}
       scale={wall.scale}
       onClick={(e) => { e.stopPropagation(); onClick && onClick(e); }}
       onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
       onPointerOut={() => setHovered(false)}
     >
-      <RoundedBox 
-        args={[1, 1, 1]} 
-        radius={0.014} 
+      <RoundedBox
+        args={[1, 1, 1]}
+        radius={0.014}
         receiveShadow={!isCapturing}
         castShadow={!isGlass && !isCapturing}
       >
@@ -2732,10 +2729,10 @@ const TextLabelBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturin
     (isLightMode ? '#1e293b' : '#cbd5e1');
 
   return (
-    <group 
+    <group
       ref={ref}
-      position={wall.position} 
-      rotation={wall.rotation} 
+      position={wall.position}
+      rotation={wall.rotation}
       scale={wall.scale}
       onClick={(e) => { e.stopPropagation(); onClick && onClick(e); }}
       onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
@@ -2777,10 +2774,10 @@ const RoomGroupBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturin
     : getWallMatProps(wall, isSelected, hovered, isLightMode);
 
   return (
-    <group 
+    <group
       ref={ref}
-      position={wall.position} 
-      rotation={wall.rotation} 
+      position={wall.position}
+      rotation={wall.rotation}
       scale={wall.scale}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
@@ -2790,7 +2787,7 @@ const RoomGroupBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturin
       <RoundedBox position={[0, 0, -0.475]} args={[1, 1, 0.05]} radius={0.01} receiveShadow castShadow>
         <meshStandardMaterial {...matProps} />
       </RoundedBox>
-      
+
       {/* South Wall */}
       <RoundedBox position={[0, 0, 0.475]} args={[1, 1, 0.05]} radius={0.01} receiveShadow castShadow>
         <meshStandardMaterial {...matProps} />
@@ -2896,14 +2893,14 @@ const CustomGroupBlock = React.forwardRef(({ wall, isSelected, onClick, selected
   const groupFloorMat = wall.floorPreset ? FLOOR_MATERIALS[wall.floorPreset] : null;
 
   return (
-    <group 
+    <group
       ref={ref}
-      position={wall.position} 
-      rotation={wall.rotation} 
+      position={wall.position}
+      rotation={wall.rotation}
       scale={wall.scale}
-      onClick={(e) => { 
-        e.stopPropagation(); 
-        if (editMode) onClick && onClick(); 
+      onClick={(e) => {
+        e.stopPropagation();
+        if (editMode) onClick && onClick();
       }}
       onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
       onPointerOut={() => setHovered(false)}
@@ -2964,7 +2961,7 @@ const CustomGroupBlock = React.forwardRef(({ wall, isSelected, onClick, selected
    Wall Resize Handles (one-sided length resize, with meter label)
    Drag the left/right handle: the opposite end stays anchored.
 ───────────────────────────────────────────────────────────────────────── */
-function WallResizeHandles({ object, orbitRef, onCommit }) {
+function WallResizeHandles({ object, wall = null, allWalls = [], snapEnabled = true, orbitRef, onCommit, onAlignmentGuidesChange = null }) {
   const leftRef = useRef();
   const rightRef = useRef();
   const labelRef = useRef();
@@ -2978,15 +2975,17 @@ function WallResizeHandles({ object, orbitRef, onCommit }) {
 
   useFrame(() => {
     if (!object) return;
-    axis.current.set(1, 0, 0).applyQuaternion(object.quaternion).normalize();
-    const half = object.scale.x / 2;
+    const isZMajor = object.scale.z > object.scale.x * 1.05;
+    axis.current.set(isZMajor ? 0 : 1, 0, isZMajor ? 1 : 0).applyQuaternion(object.quaternion).normalize();
+    const wallLen = isZMajor ? object.scale.z : object.scale.x;
+    const half = wallLen / 2;
     if (leftRef.current) leftRef.current.position.copy(object.position).addScaledVector(axis.current, -half);
     if (rightRef.current) rightRef.current.position.copy(object.position).addScaledVector(axis.current, half);
     if (labelRef.current) {
       labelRef.current.position.copy(object.position);
       labelRef.current.position.y += object.scale.y / 2 + 0.6;
       const el = labelRef.current.userData.el;
-      if (el) el.textContent = `${object.scale.x.toFixed(2)} m`;
+      if (el) el.textContent = `${wallLen.toFixed(2)} m`;
     }
   });
 
@@ -2994,9 +2993,12 @@ function WallResizeHandles({ object, orbitRef, onCommit }) {
     e.stopPropagation();
     e.target.setPointerCapture?.(e.pointerId);
     if (orbitRef?.current) orbitRef.current.enabled = false;
-    const u = new THREE.Vector3(1, 0, 0).applyQuaternion(object.quaternion).normalize();
-    const anchor = object.position.clone().addScaledVector(u, -side * object.scale.x / 2);
-    drag.current = { side, anchor, u, y: object.position.y };
+    window.dispatchEvent(new CustomEvent('floorplan-transform-start'));
+    const isZMajor = object.scale.z > object.scale.x * 1.05;
+    const u = new THREE.Vector3(isZMajor ? 0 : 1, 0, isZMajor ? 1 : 0).applyQuaternion(object.quaternion).normalize();
+    const wallLen = isZMajor ? object.scale.z : object.scale.x;
+    const anchor = object.position.clone().addScaledVector(u, -side * wallLen / 2);
+    drag.current = { side, anchor, u, y: object.position.y, isZMajor };
     setActive(side);
   };
 
@@ -3012,8 +3014,93 @@ function WallResizeHandles({ object, orbitRef, onCommit }) {
     if (!e.ray.intersectPlane(plane, hit)) return;
     if (parent) parent.worldToLocal(hit);
     let len = hit.sub(d.anchor).dot(d.u) * d.side;
-    len = Math.max(0.1, Math.round(len * 20) / 20); // snap 5 cm
-    object.scale.x = len;
+    len = Math.max(0.1, snapEnabled ? Math.round(len * 20) / 20 : len);
+
+    // Check alignment & endpoint snap for the moving wall endpoint
+    const guides = [];
+    const snapPoints = [];
+    if (allWalls && allWalls.length > 0) {
+      const others = flattenStructuralWalls(allWalls).filter((s) => !wall || s.id !== wall.id);
+      const endX = d.anchor.x + d.u.x * (d.side * len);
+      const endZ = d.anchor.z + d.u.z * (d.side * len);
+      const isHoriz = Math.abs(d.u.x) >= Math.abs(d.u.z);
+      const alignDist = snapEnabled ? 0.42 : 0.22;
+
+      let bestAlign = null;
+      for (const other of others) {
+        if (isHoriz) {
+          const halfT = other.thick / 2;
+          const xCandidates = Math.abs(other.dirX) < 0.25
+            ? [other.cx + halfT, other.cx - halfT, other.cx]
+            : [other.ax, other.bx, other.cx];
+          for (const ox of xCandidates) {
+            const diff = Math.abs(endX - ox);
+            if (diff <= alignDist && (!bestAlign || diff < bestAlign.diff)) {
+              const targetLen = ((ox - d.anchor.x) / (d.u.x * d.side));
+              if (targetLen >= 0.2) {
+                bestAlign = {
+                  diff,
+                  targetLen,
+                  guide: {
+                    axis: 'x',
+                    points: [[ox, 0.12, Math.min(endZ, other.az, other.bz) - 1.5], [ox, 0.12, Math.max(endZ, other.az, other.bz) + 1.5]],
+                    color: '#0ea5e9',
+                  },
+                };
+              }
+            }
+          }
+        } else {
+          const halfT = other.thick / 2;
+          const zCandidates = Math.abs(other.dirZ) < 0.25
+            ? [other.cz + halfT, other.cz - halfT, other.cz]
+            : [other.az, other.bz, other.cz];
+          for (const oz of zCandidates) {
+            const diff = Math.abs(endZ - oz);
+            if (diff <= alignDist && (!bestAlign || diff < bestAlign.diff)) {
+              const targetLen = ((oz - d.anchor.z) / (d.u.z * d.side));
+              if (targetLen >= 0.2) {
+                bestAlign = {
+                  diff,
+                  targetLen,
+                  guide: {
+                    axis: 'z',
+                    points: [[Math.min(endX, other.ax, other.bx) - 1.5, 0.12, oz], [Math.max(endX, other.ax, other.bx) + 1.5, 0.12, oz]],
+                    color: '#ec4899',
+                  },
+                };
+              }
+            }
+          }
+        }
+      }
+
+      if (bestAlign) {
+        len = bestAlign.targetLen;
+        guides.push(bestAlign.guide);
+      }
+
+      // Check direct endpoint connection highlight (subtle ring, no text)
+      const finalEndX = d.anchor.x + d.u.x * (d.side * len);
+      const finalEndZ = d.anchor.z + d.u.z * (d.side * len);
+      for (const other of others) {
+        const proj = projectPointToSegment2D(finalEndX, finalEndZ, other);
+        if (proj.dist <= 0.35) {
+          snapPoints.push([proj.x, proj.z]);
+          break;
+        }
+      }
+    }
+
+    if (onAlignmentGuidesChange) {
+      onAlignmentGuidesChange(guides.length > 0 || snapPoints.length > 0 ? { guides, snapPoints } : null);
+    }
+
+    if (d.isZMajor) {
+      object.scale.z = len;
+    } else {
+      object.scale.x = len;
+    }
     object.position.copy(d.anchor).addScaledVector(d.u, d.side * len / 2);
     object.position.y = d.y;
     object.updateMatrixWorld(true);
@@ -3026,6 +3113,7 @@ function WallResizeHandles({ object, orbitRef, onCommit }) {
     drag.current = null;
     setActive(null);
     if (orbitRef?.current) orbitRef.current.enabled = true;
+    if (onAlignmentGuidesChange) onAlignmentGuidesChange(null);
     onCommit?.();
   };
 
@@ -3035,6 +3123,7 @@ function WallResizeHandles({ object, orbitRef, onCommit }) {
       onPointerDown={onDown(side)}
       onPointerMove={onMove}
       onPointerUp={onUp}
+      onClick={(e) => e.stopPropagation()}
       onPointerOver={(e) => { e.stopPropagation(); setHover(side); }}
       onPointerOut={() => setHover(null)}
       renderOrder={999}
@@ -3058,7 +3147,7 @@ function WallResizeHandles({ object, orbitRef, onCommit }) {
               backdropFilter: 'blur(6px)', whiteSpace: 'nowrap', fontFamily: 'Inter, sans-serif',
             }}
           >
-            {object ? `${object.scale.x.toFixed(2)} m` : ''}
+            {object ? `${Math.max(object.scale.x, object.scale.z).toFixed(2)} m` : ''}
           </div>
         </Html>
       </group>
@@ -3404,7 +3493,10 @@ function DragTransformControls({ onDraggingChanged, ...props }) {
   return (
     <TransformControls
       {...props}
-      onMouseDown={() => onDraggingChanged?.({ value: true })}
+      onMouseDown={() => {
+        window.dispatchEvent(new CustomEvent('floorplan-transform-start'));
+        onDraggingChanged?.({ value: true });
+      }}
       onMouseUp={() => onDraggingChanged?.({ value: false })}
     />
   );
@@ -3429,10 +3521,10 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
 
   useFrame(() => {
     if (!isDragging.current || !dragStartData.current || !wallRef.current) return;
-    
+
     const { GizmoInitialPos, GizmoInitialRot, GizmoInitialScale, initialPositions } = dragStartData.current;
     const t = wallRef.current;
-    
+
     const dx = t.position.x - GizmoInitialPos.x;
     const dy = t.position.y - GizmoInitialPos.y;
     const dz = t.position.z - GizmoInitialPos.z;
@@ -3451,10 +3543,10 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
         const mesh = window.iotWallRefs[id];
         const init = initialPositions[id];
         if (mesh && init) {
-           mesh.position.set(init.position.x + dx, init.position.y + dy, init.position.z + dz);
-           mesh.rotation.set(init.rotation.x + drx, init.rotation.y + dry, init.rotation.z + drz);
-           mesh.scale.set(init.scale.x + dsx, init.scale.y + dsy, init.scale.z + dsz);
-           mesh.updateMatrixWorld(true);
+          mesh.position.set(init.position.x + dx, init.position.y + dy, init.position.z + dz);
+          mesh.rotation.set(init.rotation.x + drx, init.rotation.y + dry, init.rotation.z + drz);
+          mesh.scale.set(init.scale.x + dsx, init.scale.y + dsy, init.scale.z + dsz);
+          mesh.updateMatrixWorld(true);
         }
       });
     }
@@ -3473,7 +3565,7 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
   const handleMouseUp = () => {
     if (!wallRef.current) return;
     const t = wallRef.current;
-    
+
     // New local pos
     const newLocalX = t.position.x - gx;
     const newLocalY = t.position.y - gy;
@@ -3490,7 +3582,7 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
     const dsx = t.scale.x - (child.scale?.[0] || 1);
     const dsy = t.scale.y - (child.scale?.[1] || 1);
     const dsz = t.scale.z - (child.scale?.[2] || 1);
-    
+
     const isGroupDrag = selectedForGroup.includes(child.id);
 
     setWalls(prev => prev.map(w => {
@@ -3508,22 +3600,22 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
         let changed = false;
         const newChildren = w.children.map(c => {
           if (c.id === child.id) {
-             changed = true;
-             return {
-               ...c,
-               position: [newLocalX, newLocalY, newLocalZ],
-               rotation: [t.rotation.x, t.rotation.y, t.rotation.z],
-               scale: [t.scale.x, t.scale.y, t.scale.z],
-             };
+            changed = true;
+            return {
+              ...c,
+              position: [newLocalX, newLocalY, newLocalZ],
+              rotation: [t.rotation.x, t.rotation.y, t.rotation.z],
+              scale: [t.scale.x, t.scale.y, t.scale.z],
+            };
           }
           if (isGroupDrag && selectedForGroup.includes(c.id)) {
-             changed = true;
-             return {
-               ...c,
-               position: [(c.position?.[0] || 0) + dx, (c.position?.[1] || 0) + dy, (c.position?.[2] || 0) + dz],
-               rotation: [(c.rotation?.[0] || 0) + drx, (c.rotation?.[1] || 0) + dry, (c.rotation?.[2] || 0) + drz],
-               scale: [(c.scale?.[0] || 1) + dsx, (c.scale?.[1] || 1) + dsy, (c.scale?.[2] || 1) + dsz],
-             };
+            changed = true;
+            return {
+              ...c,
+              position: [(c.position?.[0] || 0) + dx, (c.position?.[1] || 0) + dy, (c.position?.[2] || 0) + dz],
+              rotation: [(c.rotation?.[0] || 0) + drx, (c.rotation?.[1] || 0) + dry, (c.rotation?.[2] || 0) + drz],
+              scale: [(c.scale?.[0] || 1) + dsx, (c.scale?.[1] || 1) + dsy, (c.scale?.[2] || 1) + dsz],
+            };
           }
           return c;
         });
@@ -3570,7 +3662,7 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
   };
 
   const isSelectedGroup = selectedForGroup.includes(child.id);
-  
+
   // Limit gizmo rendering to strictly 1 object, and ONLY if <= 1 item selected in group
   let primaryId = selectedObj?.id;
   if (!primaryId && selectedForGroup.length === 1) primaryId = selectedForGroup[0];
@@ -3579,11 +3671,11 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
   return (
     <>
       {child.type === 'furniture' ? (
-        <FurnitureBlock ref={wallRef} wall={wallData} isSelected={true} onClick={() => {}} />
+        <FurnitureBlock ref={wallRef} wall={wallData} isSelected={true} onClick={() => { }} />
       ) : isArchSpecialType(child.type) ? (
-        <DoorWallBlock ref={wallRef} wall={wallData} isSelected={true} onClick={() => {}} />
+        <DoorWallBlock ref={wallRef} wall={wallData} isSelected={true} onClick={() => { }} />
       ) : (
-        <WallBlock ref={wallRef} wall={wallData} isSelected={true} onClick={() => {}} />
+        <WallBlock ref={wallRef} wall={wallData} isSelected={true} onClick={() => { }} />
       )}
       {!child.locked && showGizmo && wallRef.current && WINDOW_DRAG_TYPES.has(child.type) && (
         <WindowPositionHandles
@@ -3607,16 +3699,16 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
             if (e.value) {
               const initialPositions = {};
               if (window.iotWallRefs) {
-                 selectedForGroup.forEach(id => {
-                   const mesh = window.iotWallRefs[id];
-                   if (mesh) {
-                     initialPositions[id] = {
-                       position: mesh.position.clone(),
-                       rotation: mesh.rotation.clone(),
-                       scale: mesh.scale.clone()
-                     };
-                   }
-                 });
+                selectedForGroup.forEach(id => {
+                  const mesh = window.iotWallRefs[id];
+                  if (mesh) {
+                    initialPositions[id] = {
+                      position: mesh.position.clone(),
+                      rotation: mesh.rotation.clone(),
+                      scale: mesh.scale.clone()
+                    };
+                  }
+                });
               }
               dragStartData.current = {
                 GizmoInitialPos: wallRef.current.position.clone(),
@@ -3626,6 +3718,8 @@ function ChildInGroupTransform({ child, parentGroup, transformMode, setWalls, or
               };
             } else {
               dragStartData.current = null;
+              lastGuideSigRef.current = '';
+              if (onAlignmentGuidesChange) onAlignmentGuidesChange(null);
               handleMouseUp();
             }
           }}
@@ -3779,11 +3873,10 @@ function InspectorColorPicker({ label, value, fallbackValue = '#242830', presets
               key={preset.id}
               type="button"
               onClick={() => onChange(swatchCol, preset)}
-              className={`relative w-6 h-6 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center ${
-                isAct
-                  ? 'ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 scale-105'
-                  : 'ring-1 ring-inset ring-white/20 hover:scale-110'
-              }`}
+              className={`relative w-6 h-6 rounded-full transition-all duration-150 cursor-pointer flex items-center justify-center ${isAct
+                ? 'ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 scale-105'
+                : 'ring-1 ring-inset ring-white/20 hover:scale-110'
+                }`}
               style={{ backgroundColor: swatchCol }}
               title={preset.label}
             >
@@ -4131,7 +4224,11 @@ function AutoSlidingDoorLeaves({ openW, panelW, panelH, lintelH, wallW, winFrame
   );
 }
 
-const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing }, ref) => {
+// --- Fixed door dimensions in world space (shared by DoorWallBlock & Property Inspector) ---
+const DOOR_WORLD_W = 2;   // fixed door width (world units)
+const DOOR_WORLD_H = 0.7; // lintel height ratio
+
+const DoorWallBlock = React.forwardRef(({ wall, isSelected, selectedPart = null, onClick, isCapturing }, ref) => {
   const [hovered, setHovered] = useState(false);
   const localGroupRef = useRef();
   useCursor(hovered);
@@ -4155,9 +4252,7 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
     else if (ref) ref.current = el;
   };
 
-  // --- Fixed door dimensions in world space ---
-  const DOOR_WORLD_W = 2;   // fixed door width (world units)
-  const DOOR_WORLD_H = 0.7; // lintel height ratio
+  // --- Fixed door dimensions in world space (uses module-level DOOR_WORLD_W / DOOR_WORLD_H) ---
   const wallW = wall.scale?.[0] || 1;
   const wallH = wall.scale?.[1] || 1;
   const winFrameColor = wall.frameColor || '#242830';
@@ -4272,9 +4367,17 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
         })}
         {/* Crisp Architectural Top Trim */}
         {!isCapturing && (
-          <mesh position={[0, 0.502, 0]} receiveShadow>
-            <boxGeometry args={[1.002, 0.02, 1.015]} />
-            <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <mesh position={[0, 0.502 + getWallDepthBias(wall) * 0.00025, 0]} receiveShadow>
+            <boxGeometry args={[1.003, 0.018, 1.015]} />
+            <meshStandardMaterial
+              color={capColor}
+              roughness={0.42}
+              transparent={isTransparent}
+              opacity={Math.min(1, finalOpacity + 0.15)}
+              polygonOffset
+              polygonOffsetFactor={matProps.polygonOffsetFactor}
+              polygonOffsetUnits={matProps.polygonOffsetUnits}
+            />
           </mesh>
         )}
       </group>
@@ -4831,61 +4934,276 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
   const doorLocalW = Math.min(DOOR_WORLD_W / wallW, 0.6); // cap at 60% of wall
   const topLocalH = DOOR_WORLD_H / wallH;                  // lintel height in local ratio
 
-  if (wall.type === 'door_wall_double') {
-    // Double door = 1 wide opening in center (2x single door width)
-    const doubleDoorLocalW = Math.min((DOOR_WORLD_W * 2) / wallW, 0.75); // 2x width, cap 75%
-    const leftW  = (1 - doubleDoorLocalW) / 2;
-    const rightW = (1 - doubleDoorLocalW) / 2;
+  // Helper to render a solid side-wall span [spanStart..spanEnd] with optional embedded window(s)
+  const renderDoorSideSpan = (spanStart, spanEnd, countInSpan, keyPrefix) => {
+    const spanW = spanEnd - spanStart;
+    if (spanW <= 0.01) return null;
+    const spanCenter = (spanStart + spanEnd) / 2;
+    const spanWorldW = spanW * wallW;
+
+    // Render plain solid wall if no window requested in this span or span is too narrow (< 0.85m)
+    if (!wall.hasWindow || countInSpan <= 0 || spanWorldW < 0.85) {
+      return (
+        <React.Fragment key={`${keyPrefix}-solid`}>
+          <RoundedBox position={[spanCenter, 0, 0]} args={[spanW, 1, 1]} radius={0.01} receiveShadow castShadow>
+            <meshStandardMaterial {...matProps} />
+          </RoundedBox>
+          {!isCapturing && !isTransparent && (
+            <mesh position={[spanCenter, -0.478, 0]} receiveShadow>
+              <boxGeometry args={[spanW, 0.042, 1.06]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+            </mesh>
+          )}
+        </React.Fragment>
+      );
+    }
+
+    const sillH = 0.28;
+    const lintelH = 0.22;
+    const glassH = 1 - sillH - lintelH;
+    const padLocal = Math.min(spanW * 0.14, 0.35 / wallW);
+    const usableW = Math.max(0.05, spanW - padLocal * 2);
+    const desiredWinMeters = Number(wall.windowWidth) > 0 ? Number(wall.windowWidth) : 1.6;
+    const mergeWins = Boolean(wall.mergeDoorWindows) && countInSpan > 1;
+    const gapLocal = mergeWins ? 0 : Math.min(usableW * 0.12, 0.3 / wallW);
+    const maxPerWinLocal = Math.max(0.04, (usableW - gapLocal * (countInSpan - 1)) / countInSpan);
+    const winLocalW = Math.min(maxPerWinLocal, Math.max(0.45 / wallW, desiredWinMeters / wallW));
+
+    const totalOccupied = mergeWins
+      ? Math.min(usableW, winLocalW * countInSpan)
+      : (winLocalW * countInSpan + gapLocal * (countInSpan - 1));
+    const maxShift = Math.max(0, (usableW - totalOccupied) / 2);
+    const rawWinShift = typeof wall.doorWindowOffset === 'number' && Number.isFinite(wall.doorWindowOffset)
+      ? Math.max(-1, Math.min(1, wall.doorWindowOffset))
+      : 0;
+    const shiftX = rawWinShift * maxShift;
+
+    const winSpans = [];
+    if (mergeWins) {
+      const totalW = totalOccupied;
+      const cX = spanCenter + shiftX;
+      winSpans.push({
+        index: 0,
+        centerX: cX,
+        winW: totalW,
+        leftEdge: cX - totalW / 2,
+        rightEdge: cX + totalW / 2,
+        mergedCount: countInSpan,
+      });
+    } else {
+      const startX = spanCenter + shiftX - totalOccupied / 2;
+      for (let i = 0; i < countInSpan; i++) {
+        const leftEdge = startX + i * (winLocalW + gapLocal);
+        const rightEdge = leftEdge + winLocalW;
+        winSpans.push({
+          index: i,
+          centerX: (leftEdge + rightEdge) / 2,
+          winW: winLocalW,
+          leftEdge,
+          rightEdge,
+          mergedCount: 1,
+        });
+      }
+    }
+
+    const solidParts = [];
+    let cur = spanStart;
+    for (const ws of winSpans) {
+      if (ws.leftEdge - cur > 0.008) {
+        solidParts.push({ center: (cur + ws.leftEdge) / 2, width: ws.leftEdge - cur });
+      }
+      cur = Math.max(cur, ws.rightEdge);
+    }
+    if (spanEnd - cur > 0.008) {
+      solidParts.push({ center: (cur + spanEnd) / 2, width: spanEnd - cur });
+    }
+
+    const sideWinFrameCol = wall.windowFrameColor || wall.frameColor || '#242830';
+    const frameThickX = Math.max(0.01, 0.065 / wallW);
+    const frameThickY = 0.032;
+    const frameDepth = 0.42;
+    const winCenterY = (sillH - lintelH) / 2;
 
     return (
-      <group 
+      <React.Fragment key={`${keyPrefix}-with-win`}>
+        {solidParts.map((seg, si) => (
+          <React.Fragment key={`${keyPrefix}-seg-${si}`}>
+            <RoundedBox position={[seg.center, 0, 0]} args={[seg.width, 1, 1]} radius={0.01} receiveShadow castShadow>
+              <meshStandardMaterial {...matProps} />
+            </RoundedBox>
+            {!isCapturing && !isTransparent && (
+              <mesh position={[seg.center, -0.478, 0]} receiveShadow>
+                <boxGeometry args={[seg.width, 0.042, 1.06]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+              </mesh>
+            )}
+          </React.Fragment>
+        ))}
+        {winSpans.map((win) => {
+          const worldWinW = win.winW * wallW;
+          const mullionCount = win.mergedCount > 1 ? (win.mergedCount - 1) : (worldWinW >= 2.8 ? 2 : 1);
+          const mullionThickX = win.mergedCount > 1 ? frameThickX * 0.72 : frameThickX * 0.9;
+          return (
+            <React.Fragment key={`${keyPrefix}-win-${win.index}`}>
+              {!isCapturing && (
+                <>
+                  <RoundedBox position={[win.centerX, -0.5 + sillH / 2, 0]} args={[win.winW, sillH, 1]} radius={0.01} receiveShadow castShadow>
+                    <meshStandardMaterial {...matProps} />
+                  </RoundedBox>
+                  {!isTransparent && (
+                    <>
+                      <mesh position={[win.centerX, -0.478, 0]} receiveShadow>
+                        <boxGeometry args={[win.winW, 0.042, 1.06]} />
+                        <meshStandardMaterial color="#f8fafc" roughness={0.48} />
+                      </mesh>
+                      <mesh position={[win.centerX, -0.5 + sillH + 0.008, 0]} receiveShadow>
+                        <boxGeometry args={[win.winW + 0.004, 0.02, 1.06]} />
+                        <meshStandardMaterial color="#ffffff" roughness={0.38} />
+                      </mesh>
+                    </>
+                  )}
+                  <RoundedBox position={[win.centerX, 0.5 - lintelH / 2, 0]} args={[win.winW, lintelH, 1]} radius={0.01} receiveShadow castShadow>
+                    <meshStandardMaterial {...matProps} />
+                  </RoundedBox>
+                </>
+              )}
+              {isCapturing ? (
+                <BlueprintWindowSymbol centerX={win.centerX} winW={win.winW} />
+              ) : (
+                <group
+                  position={[win.centerX, winCenterY, 0]}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClick && onClick(e, 'window');
+                  }}
+                >
+                  {(() => {
+                    const isWinFocused = isSelected && selectedPart === 'window';
+                    const winFrameMat = {
+                      color: isWinFocused ? '#38bdf8' : sideWinFrameCol,
+                      emissive: isWinFocused ? '#0284c7' : '#000000',
+                      emissiveIntensity: isWinFocused ? 0.35 : 0,
+                      roughness: 0.42,
+                      metalness: 0.45,
+                    };
+                    return (
+                      <>
+                        <mesh position={[0, glassH / 2 - frameThickY / 2, 0]} castShadow receiveShadow>
+                          <boxGeometry args={[win.winW, frameThickY, frameDepth]} />
+                          <meshStandardMaterial {...winFrameMat} />
+                        </mesh>
+                        <mesh position={[0, -glassH / 2 + frameThickY / 2, 0]} castShadow receiveShadow>
+                          <boxGeometry args={[win.winW, frameThickY, frameDepth]} />
+                          <meshStandardMaterial {...winFrameMat} />
+                        </mesh>
+                        <mesh position={[-win.winW / 2 + frameThickX / 2, 0, 0]} castShadow receiveShadow>
+                          <boxGeometry args={[frameThickX, glassH, frameDepth]} />
+                          <meshStandardMaterial {...winFrameMat} />
+                        </mesh>
+                        <mesh position={[win.winW / 2 - frameThickX / 2, 0, 0]} castShadow receiveShadow>
+                          <boxGeometry args={[frameThickX, glassH, frameDepth]} />
+                          <meshStandardMaterial {...winFrameMat} />
+                        </mesh>
+                        {Array.from({ length: mullionCount }).map((_, mi) => {
+                          const mx = -win.winW / 2 + ((mi + 1) / (mullionCount + 1)) * win.winW;
+                          return (
+                            <mesh key={mi} position={[mx, 0, 0]} castShadow receiveShadow>
+                              <boxGeometry args={[mullionThickX, glassH, frameDepth * 0.92]} />
+                              <meshStandardMaterial {...winFrameMat} />
+                            </mesh>
+                          );
+                        })}
+                        <mesh>
+                          <boxGeometry args={[Math.max(0.01, win.winW - frameThickX * 1.5), Math.max(0.01, glassH - frameThickY * 1.5), 0.1]} />
+                          <meshStandardMaterial
+                            color={isWinFocused ? '#7dd3fc' : '#cbd5e1'}
+                            transparent
+                            opacity={(isWinFocused ? 0.42 : 0.28) * finalOpacity}
+                            roughness={0.07}
+                            metalness={0.28}
+                          />
+                        </mesh>
+                      </>
+                    );
+                  })()}
+                </group>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </React.Fragment>
+    );
+  };
+
+  // Helper to resolve left/right window counts around a door given doorWindowSide
+  const resolveSideWindowCounts = (totalWinCnt, leftW, rightW, doorCenterX, fallbackType) => {
+    if (!wall.hasWindow || totalWinCnt <= 0) return { leftWinCnt: 0, rightWinCnt: 0 };
+    const leftOk = leftW * wallW >= 0.85;
+    const rightOk = rightW * wallW >= 0.85;
+    const sidePref = wall.doorWindowSide || 'auto';
+    if (sidePref === 'left' && leftOk) return { leftWinCnt: totalWinCnt, rightWinCnt: 0 };
+    if (sidePref === 'right' && rightOk) return { leftWinCnt: 0, rightWinCnt: totalWinCnt };
+    if (fallbackType === 'door_wall_left' && rightOk) return { leftWinCnt: 0, rightWinCnt: totalWinCnt };
+    if (fallbackType === 'door_wall_right' && leftOk) return { leftWinCnt: totalWinCnt, rightWinCnt: 0 };
+    if (doorCenterX < -0.08 && rightOk) return { leftWinCnt: 0, rightWinCnt: totalWinCnt };
+    if (doorCenterX > 0.08 && leftOk) return { leftWinCnt: totalWinCnt, rightWinCnt: 0 };
+    if (totalWinCnt >= 2 && leftOk && rightOk) {
+      const l = Math.floor(totalWinCnt / 2);
+      return { leftWinCnt: l, rightWinCnt: totalWinCnt - l };
+    }
+    if (rightOk && (!leftOk || rightW >= leftW)) return { leftWinCnt: 0, rightWinCnt: totalWinCnt };
+    if (leftOk) return { leftWinCnt: totalWinCnt, rightWinCnt: 0 };
+    return { leftWinCnt: 0, rightWinCnt: 0 };
+  };
+
+  const isDoorFocused = isSelected && selectedPart === 'door';
+
+  if (wall.type === 'door_wall_double') {
+    // Double door = 1 wide opening (2x single door width), freely positionable via doorOffset
+    const doubleDoorLocalW = Math.min((DOOR_WORLD_W * 2) / wallW, 0.75); // 2x width, cap 75%
+    const minDoorCenter = -0.5 + doubleDoorLocalW / 2 + 0.03;
+    const maxDoorCenter = 0.5 - doubleDoorLocalW / 2 - 0.03;
+    const doorCenterX = typeof wall.doorOffset === 'number' && Number.isFinite(wall.doorOffset)
+      ? Math.max(minDoorCenter, Math.min(maxDoorCenter, wall.doorOffset))
+      : 0;
+    const leftW = Math.max(0, doorCenterX - (-0.5) - doubleDoorLocalW / 2);
+    const rightW = Math.max(0, 0.5 - (doorCenterX + doubleDoorLocalW / 2));
+    const totalWinCnt = wall.hasWindow ? Math.max(1, Math.min(3, wall.doorWindowCount || 2)) : 0;
+    const { leftWinCnt, rightWinCnt } = resolveSideWindowCounts(totalWinCnt, leftW, rightW, doorCenterX, 'door_wall_double');
+
+    return (
+      <group
         ref={setRefs}
-        position={wall.position} 
-        rotation={wall.rotation} 
+        position={wall.position}
+        rotation={wall.rotation}
         scale={wall.scale}
-        onClick={(e) => { e.stopPropagation(); onClick && onClick(e); }}
+        onClick={(e) => { e.stopPropagation(); onClick && onClick(e, 'wall'); }}
         onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
         onPointerOut={() => setHovered(false)}
       >
-        {/* Left side wall */}
-        {leftW > 0.01 && (
-          <>
-            <RoundedBox position={[-0.5 + leftW / 2, 0, 0]} args={[leftW, 1, 1]} radius={0.01} receiveShadow castShadow>
-              <meshStandardMaterial {...matProps} />
-            </RoundedBox>
-            {!isCapturing && !isTransparent && (
-              <mesh position={[-0.5 + leftW / 2, -0.478, 0]} receiveShadow>
-                <boxGeometry args={[leftW, 0.042, 1.06]} />
-                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
-              </mesh>
-            )}
-          </>
-        )}
-        {/* Right side wall */}
-        {rightW > 0.01 && (
-          <>
-            <RoundedBox position={[0.5 - rightW / 2, 0, 0]} args={[rightW, 1, 1]} radius={0.01} receiveShadow castShadow>
-              <meshStandardMaterial {...matProps} />
-            </RoundedBox>
-            {!isCapturing && !isTransparent && (
-              <mesh position={[0.5 - rightW / 2, -0.478, 0]} receiveShadow>
-                <boxGeometry args={[rightW, 0.042, 1.06]} />
-                <meshStandardMaterial color="#f8fafc" roughness={0.48} />
-              </mesh>
-            )}
-          </>
-        )}
+        {/* Left side wall (with optional window) */}
+        {renderDoorSideSpan(-0.5, -0.5 + leftW, leftWinCnt, 'dbl-left')}
+        {/* Right side wall (with optional window) */}
+        {renderDoorSideSpan(0.5 - rightW, 0.5, rightWinCnt, 'dbl-right')}
         {/* Lintel above double door */}
         {!isCapturing && (
-          <RoundedBox position={[0, 0.5 - topLocalH / 2, 0]} args={[doubleDoorLocalW, topLocalH, 1]} radius={0.01} receiveShadow castShadow>
+          <RoundedBox position={[doorCenterX, 0.5 - topLocalH / 2, 0]} args={[doubleDoorLocalW, topLocalH, 1]} radius={0.01} receiveShadow castShadow>
             <meshStandardMaterial {...matProps} />
           </RoundedBox>
         )}
         {/* Crisp Architectural Top Trim */}
         {!isCapturing && (
-          <mesh position={[0, 0.502, 0]} receiveShadow>
-            <boxGeometry args={[1.002, 0.02, 1.015]} />
-            <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+          <mesh position={[0, 0.502 + getWallDepthBias(wall) * 0.00025, 0]} receiveShadow>
+            <boxGeometry args={[1.003, 0.018, 1.015]} />
+            <meshStandardMaterial
+              color={capColor}
+              roughness={0.42}
+              transparent={isTransparent}
+              opacity={Math.min(1, finalOpacity + 0.15)}
+              polygonOffset
+              polygonOffsetFactor={matProps.polygonOffsetFactor}
+              polygonOffsetUnits={matProps.polygonOffsetUnits}
+            />
           </mesh>
         )}
         {/* 3D Double Door Assembly (Supports Wood, Wood+Glass, Wood+Grid, Full Glass & White) */}
@@ -4895,20 +5213,28 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
           const jambW = Math.max(0.008, 0.06 / wallW);
           const leafW = Math.max(0.02, (doubleDoorLocalW - jambW * 2 - 0.004) / 2);
           const dStyle = wall.doorStyle || 'wood';
-          const casingColor = wall.frameColor || (dStyle === 'glass' ? '#242830' : '#f1f5f9');
+          const casingColor = isDoorFocused ? '#38bdf8' : (wall.frameColor || (dStyle === 'glass' ? '#242830' : '#f1f5f9'));
+          const casingEmissive = isDoorFocused ? '#0284c7' : '#000000';
+          const casingEmissiveInt = isDoorFocused ? 0.35 : 0;
           return (
-            <group position={[0, doorCenterY, 0]}>
+            <group
+              position={[doorCenterX, doorCenterY, 0]}
+              onClick={(e) => {
+                e.stopPropagation();
+                onClick && onClick(e, 'door');
+              }}
+            >
               <mesh position={[-doubleDoorLocalW / 2 + jambW / 2, 0, 0]} castShadow receiveShadow>
                 <boxGeometry args={[jambW, doorH, 1.08]} />
-                <meshStandardMaterial color={casingColor} roughness={0.45} />
+                <meshStandardMaterial color={casingColor} emissive={casingEmissive} emissiveIntensity={casingEmissiveInt} roughness={0.45} />
               </mesh>
               <mesh position={[doubleDoorLocalW / 2 - jambW / 2, 0, 0]} castShadow receiveShadow>
                 <boxGeometry args={[jambW, doorH, 1.08]} />
-                <meshStandardMaterial color={casingColor} roughness={0.45} />
+                <meshStandardMaterial color={casingColor} emissive={casingEmissive} emissiveIntensity={casingEmissiveInt} roughness={0.45} />
               </mesh>
               <mesh position={[0, doorH / 2 - 0.015, 0]} castShadow receiveShadow>
                 <boxGeometry args={[doubleDoorLocalW + jambW * 0.6, 0.03, 1.08]} />
-                <meshStandardMaterial color={casingColor} roughness={0.45} />
+                <meshStandardMaterial color={casingColor} emissive={casingEmissive} emissiveIntensity={casingEmissiveInt} roughness={0.45} />
               </mesh>
               <AutoDoorPivot
                 hingeX={-leafW - 0.001}
@@ -4957,20 +5283,20 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
           const halfW = doubleDoorLocalW / 2;
           const leafLocalX = Math.max(0.008, 0.08 / wallW);
           const leafLocalZ = (halfW * wallW) / wallD;
-          const leftArc = buildDoorArcPoints(-halfW, 0.5, halfW, leafLocalZ, 0, Math.PI / 2, 0.49, 22);
-          const rightArc = buildDoorArcPoints(halfW, 0.5, halfW, leafLocalZ, Math.PI / 2, Math.PI, 0.49, 22);
+          const leftArc = buildDoorArcPoints(doorCenterX - halfW, 0.5, halfW, leafLocalZ, 0, Math.PI / 2, 0.49, 22);
+          const rightArc = buildDoorArcPoints(doorCenterX + halfW, 0.5, halfW, leafLocalZ, Math.PI / 2, Math.PI, 0.49, 22);
           return (
             <>
               {/* Warm wooden threshold sill */}
-              <mesh position={[0, 0.44, 0]}>
+              <mesh position={[doorCenterX, 0.44, 0]}>
                 <boxGeometry args={[doubleDoorLocalW, 0.04, 0.96]} />
                 <meshBasicMaterial color="#e5d4b7" />
               </mesh>
-              <mesh position={[-halfW + leafLocalX / 2, 0.49, 0.5 + leafLocalZ / 2]}>
+              <mesh position={[doorCenterX - halfW + leafLocalX / 2, 0.49, 0.5 + leafLocalZ / 2]}>
                 <boxGeometry args={[leafLocalX, 0.05, leafLocalZ]} />
                 <meshBasicMaterial color="#1e293b" />
               </mesh>
-              <mesh position={[halfW - leafLocalX / 2, 0.49, 0.5 + leafLocalZ / 2]}>
+              <mesh position={[doorCenterX + halfW - leafLocalX / 2, 0.49, 0.5 + leafLocalZ / 2]}>
                 <boxGeometry args={[leafLocalX, 0.05, leafLocalZ]} />
                 <meshBasicMaterial color="#1e293b" />
               </mesh>
@@ -4983,50 +5309,39 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
     );
   }
 
-  // --- Single door variants ---
+  // --- Single door variants (supports free doorOffset + independent window side/offset) ---
+  const minDoorCenter = -0.5 + doorLocalW / 2 + 0.03;
+  const maxDoorCenter = 0.5 - doorLocalW / 2 - 0.03;
   let doorCenterX = 0; // center (door_wall)
-  if (wall.type === 'door_wall_left')  doorCenterX = -0.5 + doorLocalW / 2 + 0.05;
-  if (wall.type === 'door_wall_right') doorCenterX =  0.5 - doorLocalW / 2 - 0.05;
+  if (wall.type === 'door_wall_left') doorCenterX = -0.5 + doorLocalW / 2 + 0.05;
+  if (wall.type === 'door_wall_right') doorCenterX = 0.5 - doorLocalW / 2 - 0.05;
+  if (typeof wall.doorOffset === 'number' && Number.isFinite(wall.doorOffset)) {
+    doorCenterX = Math.max(minDoorCenter, Math.min(maxDoorCenter, wall.doorOffset));
+  }
 
-  const leftW  = doorCenterX - (-0.5) - doorLocalW / 2;
-  const rightW = 0.5 - (doorCenterX + doorLocalW / 2);
+  const leftW = Math.max(0, doorCenterX - (-0.5) - doorLocalW / 2);
+  const rightW = Math.max(0, 0.5 - (doorCenterX + doorLocalW / 2));
+  const singleWinTotal = wall.hasWindow ? Math.max(1, Math.min(3, wall.doorWindowCount || 1)) : 0;
+  const { leftWinCnt: singleLeftWinCnt, rightWinCnt: singleRightWinCnt } = resolveSideWindowCounts(
+    singleWinTotal,
+    leftW,
+    rightW,
+    doorCenterX,
+    typeof wall.doorOffset === 'number' ? 'custom' : wall.type
+  );
 
   return (
-    <group 
+    <group
       ref={setRefs}
-      position={wall.position} 
-      rotation={wall.rotation} 
+      position={wall.position}
+      rotation={wall.rotation}
       scale={wall.scale}
-      onClick={(e) => { e.stopPropagation(); onClick && onClick(e); }}
+      onClick={(e) => { e.stopPropagation(); onClick && onClick(e, 'wall'); }}
       onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
       onPointerOut={() => setHovered(false)}
     >
-      {leftW > 0.01 && (
-        <>
-          <RoundedBox position={[-0.5 + leftW / 2, 0, 0]} args={[leftW, 1, 1]} radius={0.01} receiveShadow castShadow>
-            <meshStandardMaterial {...matProps} />
-          </RoundedBox>
-          {!isCapturing && !isTransparent && (
-            <mesh position={[-0.5 + leftW / 2, -0.478, 0]} receiveShadow>
-              <boxGeometry args={[leftW, 0.042, 1.06]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.48} />
-            </mesh>
-          )}
-        </>
-      )}
-      {rightW > 0.01 && (
-        <>
-          <RoundedBox position={[0.5 - rightW / 2, 0, 0]} args={[rightW, 1, 1]} radius={0.01} receiveShadow castShadow>
-            <meshStandardMaterial {...matProps} />
-          </RoundedBox>
-          {!isCapturing && !isTransparent && (
-            <mesh position={[0.5 - rightW / 2, -0.478, 0]} receiveShadow>
-              <boxGeometry args={[rightW, 0.042, 1.06]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.48} />
-            </mesh>
-          )}
-        </>
-      )}
+      {renderDoorSideSpan(-0.5, -0.5 + leftW, singleLeftWinCnt, 'sgl-left')}
+      {renderDoorSideSpan(0.5 - rightW, 0.5, singleRightWinCnt, 'sgl-right')}
       {/* Lintel above door */}
       {!isCapturing && (
         <RoundedBox position={[doorCenterX, 0.5 - topLocalH / 2, 0]} args={[doorLocalW, topLocalH, 1]} radius={0.01} receiveShadow castShadow>
@@ -5035,9 +5350,17 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
       )}
       {/* Crisp Architectural Top Trim */}
       {!isCapturing && (
-        <mesh position={[0, 0.502, 0]} receiveShadow>
-          <boxGeometry args={[1.002, 0.02, 1.015]} />
-          <meshStandardMaterial color={capColor} roughness={0.42} transparent={isTransparent} opacity={Math.min(1, finalOpacity + 0.15)} />
+        <mesh position={[0, 0.502 + getWallDepthBias(wall) * 0.00025, 0]} receiveShadow>
+          <boxGeometry args={[1.003, 0.018, 1.015]} />
+          <meshStandardMaterial
+            color={capColor}
+            roughness={0.42}
+            transparent={isTransparent}
+            opacity={Math.min(1, finalOpacity + 0.15)}
+            polygonOffset
+            polygonOffsetFactor={matProps.polygonOffsetFactor}
+            polygonOffsetUnits={matProps.polygonOffsetUnits}
+          />
         </mesh>
       )}
       {/* 3D Architectural Single Door (Supports Wood, Wood+Glass, Wood+Grid, Full Glass & White) */}
@@ -5047,20 +5370,28 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
         const jambW = Math.max(0.008, 0.065 / wallW);
         const leafW = Math.max(0.02, doorLocalW - jambW * 2);
         const dStyle = wall.doorStyle || 'wood';
-        const casingColor = wall.frameColor || (dStyle === 'glass' ? '#242830' : '#e5e7eb');
+        const casingColor = isDoorFocused ? '#38bdf8' : (wall.frameColor || (dStyle === 'glass' ? '#242830' : '#e5e7eb'));
+        const casingEmissive = isDoorFocused ? '#0284c7' : '#000000';
+        const casingEmissiveInt = isDoorFocused ? 0.35 : 0;
         return (
-          <group position={[doorCenterX, doorCenterY, 0]}>
+          <group
+            position={[doorCenterX, doorCenterY, 0]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClick && onClick(e, 'door');
+            }}
+          >
             <mesh position={[-doorLocalW / 2 + jambW / 2, 0, 0]} castShadow receiveShadow>
               <boxGeometry args={[jambW, doorH, 1.08]} />
-              <meshStandardMaterial color={casingColor} roughness={0.45} />
+              <meshStandardMaterial color={casingColor} emissive={casingEmissive} emissiveIntensity={casingEmissiveInt} roughness={0.45} />
             </mesh>
             <mesh position={[doorLocalW / 2 - jambW / 2, 0, 0]} castShadow receiveShadow>
               <boxGeometry args={[jambW, doorH, 1.08]} />
-              <meshStandardMaterial color={casingColor} roughness={0.45} />
+              <meshStandardMaterial color={casingColor} emissive={casingEmissive} emissiveIntensity={casingEmissiveInt} roughness={0.45} />
             </mesh>
             <mesh position={[0, doorH / 2 - 0.015, 0]} castShadow receiveShadow>
               <boxGeometry args={[doorLocalW + jambW * 0.5, 0.03, 1.08]} />
-              <meshStandardMaterial color={casingColor} roughness={0.45} />
+              <meshStandardMaterial color={casingColor} emissive={casingEmissive} emissiveIntensity={casingEmissiveInt} roughness={0.45} />
             </mesh>
             <AutoDoorPivot
               hingeX={wall.type === 'door_wall_right' ? leafW / 2 : -leafW / 2}
@@ -5111,11 +5442,389 @@ const DoorWallBlock = React.forwardRef(({ wall, isSelected, onClick, isCapturing
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
+   Architectural Wall Alignment Guides, Magnetic Endpoint Snap & Seamless Corner Joints
+───────────────────────────────────────────────────────────────────────── */
+const NON_STRUCTURAL_WALL_TYPES = new Set(['room', 'custom_group', 'furniture', 'text_label']);
+
+function isStructuralWallItem(w) {
+  if (!w || w.hidden) return false;
+  return !NON_STRUCTURAL_WALL_TYPES.has(w.type);
+}
+
+function getWallSegment2D(wall, posOverride = null, rotOverride = null, scaleOverride = null) {
+  const px = posOverride ? posOverride[0] : (wall.position?.[0] || 0);
+  const py = posOverride ? posOverride[1] : (wall.position?.[1] || 2);
+  const pz = posOverride ? posOverride[2] : (wall.position?.[2] || 0);
+  const rawRy = rotOverride ? rotOverride[1] : (wall.rotation?.[1] || 0);
+  const rawX = Math.abs(scaleOverride ? scaleOverride[0] : (wall.scale?.[0] || 1));
+  const h = Math.abs(scaleOverride ? scaleOverride[1] : (wall.scale?.[1] || 4));
+  const rawZ = Math.abs(scaleOverride ? scaleOverride[2] : (wall.scale?.[2] || 0.35));
+
+  // Support both canonical X-aligned walls (scale[0] >= scale[2]) and legacy Z-aligned walls (scale[2] > scale[0], e.g. [0.35, 4, 8.65])
+  const isZMajor = rawZ > rawX * 1.05;
+  const len = isZMajor ? rawZ : rawX;
+  const thick = isZMajor ? rawX : rawZ;
+  const ry = isZMajor ? rawRy - Math.PI / 2 : rawRy;
+
+  const dirX = Math.cos(ry);
+  const dirZ = -Math.sin(ry);
+  const halfL = len / 2;
+
+  return {
+    id: wall.id,
+    cx: px,
+    cy: py,
+    cz: pz,
+    ry,
+    len,
+    h,
+    thick,
+    dirX,
+    dirZ,
+    ax: px - dirX * halfL,
+    az: pz - dirZ * halfL,
+    bx: px + dirX * halfL,
+    bz: pz + dirZ * halfL,
+    wall,
+  };
+}
+
+function flattenStructuralWalls(wallsList) {
+  const out = [];
+  for (const w of wallsList || []) {
+    if (!w || w.hidden) continue;
+    if (w.type === 'custom_group' && Array.isArray(w.children)) {
+      const gx = w.position?.[0] || 0;
+      const gy = w.position?.[1] || 0;
+      const gz = w.position?.[2] || 0;
+      const gry = w.rotation?.[1] || 0;
+      const cosR = Math.cos(gry);
+      const sinR = Math.sin(gry);
+      for (const c of w.children) {
+        if (!isStructuralWallItem(c)) continue;
+        const lx = c.position?.[0] || 0;
+        const ly = c.position?.[1] || 0;
+        const lz = c.position?.[2] || 0;
+        const wx = gx + lx * cosR + lz * sinR;
+        const wz = gz - lx * sinR + lz * cosR;
+        const wry = gry + (c.rotation?.[1] || 0);
+        out.push(getWallSegment2D(c, [wx, gy + ly, wz], [0, wry, 0], c.scale));
+      }
+    } else if (isStructuralWallItem(w)) {
+      out.push(getWallSegment2D(w));
+    }
+  }
+  return out;
+}
+
+function projectPointToSegment2D(px, pz, seg) {
+  const vx = seg.bx - seg.ax;
+  const vz = seg.bz - seg.az;
+  const lenSq = vx * vx + vz * vz;
+  if (lenSq < 1e-6) return { x: seg.ax, z: seg.az, t: 0, dist: Math.hypot(px - seg.ax, pz - seg.az) };
+  const t = Math.max(0, Math.min(1, ((px - seg.ax) * vx + (pz - seg.az) * vz) / lenSq));
+  const qx = seg.ax + t * vx;
+  const qz = seg.az + t * vz;
+  return { x: qx, z: qz, t, dist: Math.hypot(px - qx, pz - qz) };
+}
+
+function computeWallSnapAndGuides(activeWall, candidatePos, candidateRot, candidateScale, allWalls, snapEnabled = true) {
+  const guides = [];
+  const snapPoints = [];
+  let snappedX = candidatePos[0];
+  let snappedZ = candidatePos[2];
+
+  if (!isStructuralWallItem(activeWall)) {
+    return { x: snappedX, z: snappedZ, guides, snapPoints };
+  }
+
+  const others = flattenStructuralWalls(allWalls).filter((s) => s.id !== activeWall.id);
+  if (others.length === 0) {
+    return { x: snappedX, z: snappedZ, guides, snapPoints };
+  }
+
+  const cur = getWallSegment2D(activeWall, [snappedX, candidatePos[1], snappedZ], candidateRot, candidateScale);
+  const ENDPOINT_SNAP_DIST = snapEnabled ? 0.55 : 0.30;
+  const TJUNCTION_SNAP_DIST = snapEnabled ? 0.45 : 0.24;
+  const ALIGN_DIST = snapEnabled ? 0.42 : 0.22;
+
+  // 1. Magnetic Endpoint-to-Endpoint Snap (L-corner / Inline Seamless Join)
+  let bestEndSnap = null;
+  const curEnds = [
+    { x: cur.ax, z: cur.az },
+    { x: cur.bx, z: cur.bz },
+  ];
+
+  for (const other of others) {
+    const otherEnds = [
+      { x: other.ax, z: other.az },
+      { x: other.bx, z: other.bz },
+    ];
+    for (const ce of curEnds) {
+      for (const oe of otherEnds) {
+        const d = Math.hypot(ce.x - oe.x, ce.z - oe.z);
+        if (d <= ENDPOINT_SNAP_DIST && (!bestEndSnap || d < bestEndSnap.dist)) {
+          bestEndSnap = {
+            dist: d,
+            dx: oe.x - ce.x,
+            dz: oe.z - ce.z,
+            point: [oe.x, oe.z],
+          };
+        }
+      }
+      // Also check T-junction snap onto other wall's centerline
+      const proj = projectPointToSegment2D(ce.x, ce.z, other);
+      if (proj.t > 0.04 && proj.t < 0.96 && proj.dist <= TJUNCTION_SNAP_DIST) {
+        const weightedDist = proj.dist + 0.05; // slightly prefer exact corner endpoint
+        if (!bestEndSnap || weightedDist < bestEndSnap.dist) {
+          bestEndSnap = {
+            dist: weightedDist,
+            dx: proj.x - ce.x,
+            dz: proj.z - ce.z,
+            point: [proj.x, proj.z],
+          };
+        }
+      }
+    }
+  }
+
+  if (bestEndSnap) {
+    snappedX += bestEndSnap.dx;
+    snappedZ += bestEndSnap.dz;
+    snapPoints.push(bestEndSnap.point);
+  }
+
+  // Recompute after endpoint snap to check crisp X / Z alignment guides
+  const post = getWallSegment2D(activeWall, [snappedX, candidatePos[1], snappedZ], candidateRot, candidateScale);
+  const postXs = [post.cx, post.ax, post.bx];
+  const postZs = [post.cz, post.az, post.bz];
+
+  let bestAlignX = null;
+  let bestAlignZ = null;
+
+  for (const other of others) {
+    const otherXs = [other.cx, other.ax, other.bx];
+    const otherZs = [other.cz, other.az, other.bz];
+
+    for (const px of postXs) {
+      for (const ox of otherXs) {
+        const diff = Math.abs(px - ox);
+        if (diff <= ALIGN_DIST && (!bestAlignX || diff < bestAlignX.diff)) {
+          bestAlignX = {
+            diff,
+            dx: ox - px,
+            x: ox,
+            minZ: Math.min(post.az, post.bz, other.az, other.bz) - 1.8,
+            maxZ: Math.max(post.az, post.bz, other.az, other.bz) + 1.8,
+          };
+        }
+      }
+    }
+
+    for (const pz of postZs) {
+      for (const oz of otherZs) {
+        const diff = Math.abs(pz - oz);
+        if (diff <= ALIGN_DIST && (!bestAlignZ || diff < bestAlignZ.diff)) {
+          bestAlignZ = {
+            diff,
+            dz: oz - pz,
+            z: oz,
+            minX: Math.min(post.ax, post.bx, other.ax, other.bx) - 1.8,
+            maxX: Math.max(post.ax, post.bx, other.ax, other.bx) + 1.8,
+          };
+        }
+      }
+    }
+  }
+
+  if (bestAlignX) {
+    if (!bestEndSnap) snappedX += bestAlignX.dx;
+    guides.push({
+      axis: 'x',
+      points: [[bestAlignX.x, 0.12, bestAlignX.minZ], [bestAlignX.x, 0.12, bestAlignX.maxZ]],
+      color: '#0ea5e9',
+    });
+  }
+  if (bestAlignZ) {
+    if (!bestEndSnap) snappedZ += bestAlignZ.dz;
+    guides.push({
+      axis: 'z',
+      points: [[bestAlignZ.minX, 0.12, bestAlignZ.z], [bestAlignZ.maxX, 0.12, bestAlignZ.z]],
+      color: '#ec4899',
+    });
+  }
+
+  return { x: snappedX, z: snappedZ, guides, snapPoints };
+}
+
+function WallAlignmentGuidesOverlay({ guideState }) {
+  if (!guideState) return null;
+  const { guides = [], snapPoints = [] } = guideState;
+  if (guides.length === 0 && snapPoints.length === 0) return null;
+
+  return (
+    <group>
+      {guides.map((g, i) => (
+        <React.Fragment key={`guide-${i}`}>
+          {/* Floor-level crisp dashed CAD alignment line */}
+          <Line
+            points={g.points}
+            color={g.color}
+            lineWidth={2.6}
+            dashed
+            dashSize={0.35}
+            gapSize={0.2}
+            transparent
+            opacity={0.95}
+          />
+          {/* Top-wall-level alignment guide rail for clear 3D alignment reading */}
+          <Line
+            points={g.points.map(([x, , z]) => [x, 4.06, z])}
+            color={g.color}
+            lineWidth={1.8}
+            dashed
+            dashSize={0.35}
+            gapSize={0.22}
+            transparent
+            opacity={0.75}
+          />
+        </React.Fragment>
+      ))}
+      {snapPoints.map(([sx, sz], idx) => (
+        <group key={`snap-${idx}`} position={[sx, 0.1, sz]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.2, 0.3, 32]} />
+            <meshBasicMaterial color="#10b981" side={2} transparent opacity={0.9} depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* Seamless Corner & T-Junction Architectural Fillers so connected walls look 100% solid & gap-free */
+function WallCornerJoints({ walls, isCapturing = false }) {
+  const joints = React.useMemo(() => {
+    const segs = flattenStructuralWalls(walls).filter(
+      (s) => s.wall?.type !== 'glass_wall' && s.wall?.materialPreset !== 'glass_frosted'
+    );
+    if (segs.length < 2) return [];
+
+    const found = [];
+    const addJoint = (x, z, wallA, wallB) => {
+      // Deduplicate joints within 0.25m of an already-added corner filler
+      for (const existing of found) {
+        if (Math.hypot(existing.x - x, existing.z - z) < 0.25) return;
+      }
+      const h = Math.max(wallA.h, wallB.h);
+      const thick = Math.min(Math.max(wallA.thick, wallB.thick), 1.0);
+      const cy = wallA.cy;
+      found.push({
+        key: `${Math.round(x * 20)}_${Math.round(z * 20)}`,
+        x,
+        cy,
+        z,
+        h,
+        thick,
+        refWall: wallA.wall,
+      });
+    };
+
+    for (let i = 0; i < segs.length; i++) {
+      const a = segs[i];
+      const aEnds = [[a.ax, a.az], [a.bx, a.bz]];
+      for (let j = i + 1; j < segs.length; j++) {
+        const b = segs[j];
+        const bEnds = [[b.ax, b.az], [b.bx, b.bz]];
+
+        // Check endpoint-to-endpoint L-corners / inline joins using exact centerline intersection
+        let matched = false;
+        const det = a.dirX * b.dirZ - a.dirZ * b.dirX;
+        for (const [ax, az] of aEnds) {
+          for (const [bx, bz] of bEnds) {
+            const dist = Math.hypot(ax - bx, az - bz);
+            if (dist <= Math.max(a.thick, b.thick) * 1.15) {
+              let jx = (ax + bx) / 2;
+              let jz = (az + bz) / 2;
+              // If walls are non-parallel (L-corner), snap joint to exact centerline intersection
+              if (Math.abs(det) > 0.25) {
+                const tA = ((b.cx - a.cx) * b.dirZ - (b.cz - a.cz) * b.dirX) / det;
+                const ix = a.cx + tA * a.dirX;
+                const iz = a.cz + tA * a.dirZ;
+                if (Math.hypot(ix - jx, iz - jz) <= Math.max(a.thick, b.thick) * 1.25) {
+                  jx = ix;
+                  jz = iz;
+                }
+              }
+              addJoint(jx, jz, a, b);
+              matched = true;
+            }
+          }
+        }
+        if (matched) continue;
+
+        // Check T-junctions (endpoint of A touching body of B, or B touching A)
+        for (const [ax, az] of aEnds) {
+          const proj = projectPointToSegment2D(ax, az, b);
+          if (proj.t > 0.02 && proj.t < 0.98 && proj.dist <= Math.max(a.thick, b.thick) * 1.05) {
+            addJoint(proj.x, proj.z, a, b);
+          }
+        }
+        for (const [bx, bz] of bEnds) {
+          const proj = projectPointToSegment2D(bx, bz, a);
+          if (proj.t > 0.02 && proj.t < 0.98 && proj.dist <= Math.max(a.thick, b.thick) * 1.05) {
+            addJoint(proj.x, proj.z, b, a);
+          }
+        }
+      }
+    }
+    return found;
+  }, [walls]);
+
+  if (joints.length === 0) return null;
+
+  return (
+    <group>
+      {joints.map((j) => {
+        const matProps = isCapturing
+          ? { color: '#4b5563', roughness: 0.92, metalness: 0.05 }
+          : getWallMatProps(j.refWall, false, false);
+        const capColor = getWallCapColor(j.refWall, false);
+        const isOpaque = (matProps.opacity ?? 1) >= 0.99;
+        return (
+          <group key={j.key} position={[j.x, j.cy, j.z]}>
+            {/* Solid flush corner column matching exact wall thickness & height */}
+            <mesh castShadow={!isCapturing} receiveShadow>
+              <boxGeometry args={[j.thick, j.h - 0.002, j.thick]} />
+              <meshStandardMaterial {...matProps} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={2} />
+            </mesh>
+            {/* Matching architectural top cap trim (exact same height as WallBlock/DoorWallBlock) */}
+            {!isCapturing && (
+              <mesh position={[0, j.h * 0.502, 0]} receiveShadow>
+                <boxGeometry args={[j.thick * 1.015, j.h * 0.018, j.thick * 1.015]} />
+                <meshStandardMaterial color={capColor} roughness={0.42} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={2} />
+              </mesh>
+            )}
+            {/* Matching bottom baseboard plinth */}
+            {!isCapturing && isOpaque && (
+              <mesh position={[0, -j.h * 0.478, 0]} receiveShadow>
+                <boxGeometry args={[j.thick * 1.06, j.h * 0.042, j.thick * 1.06]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.48} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={2} />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
    Wall Block Wrapper With TransformControls
 ───────────────────────────────────────────────────────────────────────── */
-function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGroup = [], editMode, activeTab, setSelectedObj, transformMode, setWalls, orbitRef, isCapturing }) {
+function WallBlockWithTransform({ wall, allWalls = [], isSelected, selectedObj, selectedForGroup = [], editMode, activeTab, setSelectedObj, transformMode, setWalls, orbitRef, isCapturing, snapEnabled = true, onAlignmentGuidesChange = null }) {
   const wallRef = useRef();
-  
+
   useEffect(() => {
     if (!window.iotWallRefs) window.iotWallRefs = {};
     window.iotWallRefs[wall.id] = wallRef.current;
@@ -5124,13 +5833,41 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
 
   const dragStartData = useRef(null);
   const isDragging = useRef(false);
+  const lastGuideSigRef = useRef('');
 
   useFrame(() => {
     if (!isDragging.current || !dragStartData.current || !wallRef.current) return;
-    
+
     const { GizmoInitialPos, GizmoInitialRot, GizmoInitialScale, initialPositions } = dragStartData.current;
     const t = wallRef.current;
-    
+
+    // Magnetic wall endpoint snap + CAD alignment guide lines when translating a single wall
+    if (transformMode === 'translate' && selectedForGroup.length <= 1 && isStructuralWallItem(wall)) {
+      const snapRes = computeWallSnapAndGuides(
+        wall,
+        [t.position.x, t.position.y, t.position.z],
+        [t.rotation.x, t.rotation.y, t.rotation.z],
+        [t.scale.x, t.scale.y, t.scale.z],
+        allWalls,
+        snapEnabled
+      );
+      if (Math.abs(snapRes.x - t.position.x) > 1e-4 || Math.abs(snapRes.z - t.position.z) > 1e-4) {
+        t.position.x = snapRes.x;
+        t.position.z = snapRes.z;
+      }
+      if (onAlignmentGuidesChange) {
+        const sig = JSON.stringify({ g: snapRes.guides, s: snapRes.snapPoints });
+        if (sig !== lastGuideSigRef.current) {
+          lastGuideSigRef.current = sig;
+          onAlignmentGuidesChange(
+            snapRes.guides.length > 0 || snapRes.snapPoints.length > 0
+              ? { guides: snapRes.guides, snapPoints: snapRes.snapPoints }
+              : null
+          );
+        }
+      }
+    }
+
     const dx = t.position.x - GizmoInitialPos.x;
     const dy = t.position.y - GizmoInitialPos.y;
     const dz = t.position.z - GizmoInitialPos.z;
@@ -5149,10 +5886,10 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
         const mesh = window.iotWallRefs[id];
         const init = initialPositions[id];
         if (mesh && init) {
-           mesh.position.set(init.position.x + dx, init.position.y + dy, init.position.z + dz);
-           mesh.rotation.set(init.rotation.x + drx, init.rotation.y + dry, init.rotation.z + drz);
-           mesh.scale.set(init.scale.x + dsx, init.scale.y + dsy, init.scale.z + dsz);
-           mesh.updateMatrixWorld(true);
+          mesh.position.set(init.position.x + dx, init.position.y + dy, init.position.z + dz);
+          mesh.rotation.set(init.rotation.x + drx, init.rotation.y + dry, init.rotation.z + drz);
+          mesh.scale.set(init.scale.x + dsx, init.scale.y + dsy, init.scale.z + dsz);
+          mesh.updateMatrixWorld(true);
         }
       });
     }
@@ -5161,7 +5898,7 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
   const handleMouseUp = (e) => {
     if (!wallRef.current) return;
     const t = wallRef.current;
-    
+
     // Calculate deltas
     const dx = t.position.x - wall.position[0];
     const dy = t.position.y - wall.position[1];
@@ -5187,7 +5924,7 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
           scale: [t.scale.x, t.scale.y, t.scale.z],
         };
       }
-      
+
       // Top-level grouped match
       if (isGroupDrag && selectedForGroup.includes(w.id)) {
         return {
@@ -5203,29 +5940,29 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
         let changed = false;
         const newChildren = w.children.map(c => {
           if (c.id === wall.id) {
-             // This shouldn't happen for WallBlockWithTransform, but just in case
-             changed = true;
-             return {
-               ...c,
-               position: [t.position.x, t.position.y, t.position.z],
-               rotation: [t.rotation.x, t.rotation.y, t.rotation.z],
-               scale: [t.scale.x, t.scale.y, t.scale.z],
-             };
+            // This shouldn't happen for WallBlockWithTransform, but just in case
+            changed = true;
+            return {
+              ...c,
+              position: [t.position.x, t.position.y, t.position.z],
+              rotation: [t.rotation.x, t.rotation.y, t.rotation.z],
+              scale: [t.scale.x, t.scale.y, t.scale.z],
+            };
           }
           if (isGroupDrag && selectedForGroup.includes(c.id)) {
-             changed = true;
-             return {
-               ...c,
-               position: [c.position[0] + dx, c.position[1] + dy, c.position[2] + dz],
-               rotation: [c.rotation[0] + drx, c.rotation[1] + dry, c.rotation[2] + drz],
-               scale: [c.scale[0] + dsx, c.scale[1] + dsy, c.scale[2] + dsz],
-             };
+            changed = true;
+            return {
+              ...c,
+              position: [c.position[0] + dx, c.position[1] + dy, c.position[2] + dz],
+              rotation: [c.rotation[0] + drx, c.rotation[1] + dry, c.rotation[2] + drz],
+              scale: [c.scale[0] + dsx, c.scale[1] + dsy, c.scale[2] + dsz],
+            };
           }
           return c;
         });
         if (changed) return { ...w, children: newChildren };
       }
-      
+
       return w;
     }));
   };
@@ -5264,16 +6001,16 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
   return (
     <>
       {wall.type === 'room' ? (
-        <RoomGroupBlock 
+        <RoomGroupBlock
           ref={wallRef}
           wall={wall}
           isSelected={isSelected}
-          onClick={() => { if(editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
+          onClick={() => { if (editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
           isCapturing={isCapturing}
         />
       ) : wall.type === 'custom_group' ? (
         <>
-          <CustomGroupBlock 
+          <CustomGroupBlock
             ref={wallRef}
             wall={wall}
             isSelected={isSelected}
@@ -5282,13 +6019,13 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
             editMode={editMode}
             activeTab={activeTab}
             setSelectedObj={setSelectedObj}
-            onClick={() => { if(editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
+            onClick={() => { if (editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
             isCapturing={isCapturing}
           />
           {wall.children && wall.children.map(child => {
             if (selectedObj?.id === child.id || selectedForGroup.includes(child.id)) {
               return (
-                <ChildInGroupTransform 
+                <ChildInGroupTransform
                   key={`child-transform-${child.id}`}
                   child={child}
                   parentGroup={wall}
@@ -5304,34 +6041,39 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
           })}
         </>
       ) : isArchSpecialType(wall.type) ? (
-        <DoorWallBlock 
+        <DoorWallBlock
           ref={wallRef}
           wall={effectiveWall}
           isSelected={isSelected}
-          onClick={() => { if(editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
+          selectedPart={isSelected ? (selectedObj?.part || null) : null}
+          onClick={(_e, part) => {
+            if (editMode) {
+              setSelectedObj({ type: 'wall', id: wall.id, ...(part ? { part } : {}) });
+            }
+          }}
           isCapturing={isCapturing}
         />
       ) : wall.type === 'furniture' ? (
-        <FurnitureBlock 
+        <FurnitureBlock
           ref={wallRef}
           wall={wall}
           isSelected={isSelected}
-          onClick={() => { if(editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
+          onClick={() => { if (editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
         />
       ) : wall.type === 'text_label' ? (
-        <TextLabelBlock 
+        <TextLabelBlock
           ref={wallRef}
           wall={wall}
           isSelected={isSelected}
-          onClick={() => { if(editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
+          onClick={() => { if (editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
           isCapturing={isCapturing}
         />
       ) : (
-        <WallBlock 
+        <WallBlock
           ref={wallRef}
           wall={wall}
           isSelected={isSelected}
-          onClick={() => { if(editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
+          onClick={() => { if (editMode) setSelectedObj({ type: 'wall', id: wall.id }) }}
           isCapturing={isCapturing}
         />
       )}
@@ -5345,7 +6087,15 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
         />
       )}
       {!wall.locked && showGizmo && transformMode === 'scale' && wallRef.current && !['room', 'custom_group', 'text_label', 'furniture'].includes(wall.type) && (
-        <WallResizeHandles object={wallRef.current} orbitRef={orbitRef} onCommit={handleMouseUp} />
+        <WallResizeHandles
+          object={wallRef.current}
+          wall={wall}
+          allWalls={allWalls}
+          snapEnabled={snapEnabled}
+          orbitRef={orbitRef}
+          onCommit={handleMouseUp}
+          onAlignmentGuidesChange={onAlignmentGuidesChange}
+        />
       )}
       {!wall.locked && showGizmo && transformMode !== 'select' && transformMode !== 'camera' && wallRef.current && !(transformMode === 'scale' && !['room', 'custom_group', 'text_label', 'furniture'].includes(wall.type)) && (
         <DragTransformControls
@@ -5363,16 +6113,16 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
             if (e.value) {
               const initialPositions = {};
               if (window.iotWallRefs) {
-                 selectedForGroup.forEach(id => {
-                   const mesh = window.iotWallRefs[id];
-                   if (mesh) {
-                     initialPositions[id] = {
-                       position: mesh.position.clone(),
-                       rotation: mesh.rotation.clone(),
-                       scale: mesh.scale.clone()
-                     };
-                   }
-                 });
+                selectedForGroup.forEach(id => {
+                  const mesh = window.iotWallRefs[id];
+                  if (mesh) {
+                    initialPositions[id] = {
+                      position: mesh.position.clone(),
+                      rotation: mesh.rotation.clone(),
+                      scale: mesh.scale.clone()
+                    };
+                  }
+                });
               }
               dragStartData.current = {
                 GizmoInitialPos: wallRef.current.position.clone(),
@@ -5382,6 +6132,8 @@ function WallBlockWithTransform({ wall, isSelected, selectedObj, selectedForGrou
               };
             } else {
               dragStartData.current = null;
+              lastGuideSigRef.current = '';
+              if (onAlignmentGuidesChange) onAlignmentGuidesChange(null);
               handleMouseUp();
             }
           }}
@@ -5401,7 +6153,7 @@ function DeviceNodeWithTransform({ dev, isSelected, editMode, activeTab, setSele
     if (!devRef.current) return;
     const t = devRef.current;
     onPlaceDevice(
-      dev.id, 
+      dev.id,
       [t.position.x, t.position.y, t.position.z],
       [t.rotation.x, t.rotation.y, t.rotation.z],
       [t.scale.x, t.scale.y, t.scale.z]
@@ -5418,18 +6170,18 @@ function DeviceNodeWithTransform({ dev, isSelected, editMode, activeTab, setSele
 
   return (
     <>
-      <group 
-        ref={devRef} 
+      <group
+        ref={devRef}
         position={dev.broker_config?.position}
         rotation={dev.broker_config?.rotation || [0, 0, 0]}
         scale={dev.broker_config?.scale || [1, 1, 1]}
       >
-        <SmartDeviceNode 
+        <SmartDeviceNode
           device={dev}
-          position={[0, 0, 0]} 
+          position={[0, 0, 0]}
           isEditMode={editMode}
           isSelected={isSelected}
-          onClick={() => { if(editMode) setSelectedObj({ type: 'device', id: dev.id }) }} 
+          onClick={() => { if (editMode) setSelectedObj({ type: 'device', id: dev.id }) }}
           isCapturing={isCapturing}
           hudConfig={hudConfig}
           onUpdateHudConfig={onUpdateHudConfig}
@@ -5465,24 +6217,24 @@ function MultiSelectGizmo({ selectedForGroup, walls, transformMode, setWalls, or
       setCenterPos(null);
       return;
     }
-    
+
     let cx = 0, cy = 0, cz = 0;
     let count = 0;
-    
+
     if (window.iotWallRefs) {
       selectedForGroup.forEach(id => {
         const mesh = window.iotWallRefs[id];
         if (mesh) {
-           const pos = new THREE.Vector3();
-           mesh.getWorldPosition(pos);
-           cx += pos.x;
-           cy += pos.y;
-           cz += pos.z;
-           count++;
+          const pos = new THREE.Vector3();
+          mesh.getWorldPosition(pos);
+          cx += pos.x;
+          cy += pos.y;
+          cz += pos.z;
+          count++;
         }
       });
     }
-    
+
     if (count > 0) {
       setCenterPos([cx / count, cy / count, cz / count]);
     }
@@ -5499,10 +6251,10 @@ function MultiSelectGizmo({ selectedForGroup, walls, transformMode, setWalls, or
 
   useFrame(() => {
     if (!isDragging.current || !dragStartData.current || !dummyRef.current) return;
-    
+
     const { GizmoInitialPos, GizmoInitialRot, GizmoInitialScale, initialPositions } = dragStartData.current;
     const t = dummyRef.current;
-    
+
     const dx = t.position.x - GizmoInitialPos.x;
     const dy = t.position.y - GizmoInitialPos.y;
     const dz = t.position.z - GizmoInitialPos.z;
@@ -5520,10 +6272,10 @@ function MultiSelectGizmo({ selectedForGroup, walls, transformMode, setWalls, or
         const mesh = window.iotWallRefs[id];
         const init = initialPositions[id];
         if (mesh && init) {
-           mesh.position.set(init.position.x + dx, init.position.y + dy, init.position.z + dz);
-           mesh.rotation.set(init.rotation.x + drx, init.rotation.y + dry, init.rotation.z + drz);
-           mesh.scale.set(init.scale.x + dsx, init.scale.y + dsy, init.scale.z + dsz);
-           mesh.updateMatrixWorld(true);
+          mesh.position.set(init.position.x + dx, init.position.y + dy, init.position.z + dz);
+          mesh.rotation.set(init.rotation.x + drx, init.rotation.y + dry, init.rotation.z + drz);
+          mesh.scale.set(init.scale.x + dsx, init.scale.y + dsy, init.scale.z + dsz);
+          mesh.updateMatrixWorld(true);
         }
       });
     }
@@ -5547,16 +6299,16 @@ function MultiSelectGizmo({ selectedForGroup, walls, transformMode, setWalls, or
             if (e.value) {
               const initialPositions = {};
               if (window.iotWallRefs) {
-                 selectedForGroup.forEach(id => {
-                   const mesh = window.iotWallRefs[id];
-                   if (mesh) {
-                     initialPositions[id] = {
-                       position: mesh.position.clone(),
-                       rotation: mesh.rotation.clone(),
-                       scale: mesh.scale.clone()
-                     };
-                   }
-                 });
+                selectedForGroup.forEach(id => {
+                  const mesh = window.iotWallRefs[id];
+                  if (mesh) {
+                    initialPositions[id] = {
+                      position: mesh.position.clone(),
+                      rotation: mesh.rotation.clone(),
+                      scale: mesh.scale.clone()
+                    };
+                  }
+                });
               }
               dragStartData.current = {
                 GizmoInitialPos: dummyRef.current.position.clone(),
@@ -5568,7 +6320,7 @@ function MultiSelectGizmo({ selectedForGroup, walls, transformMode, setWalls, or
               if (!dragStartData.current) return;
               const { GizmoInitialPos, GizmoInitialRot, GizmoInitialScale } = dragStartData.current;
               const t = dummyRef.current;
-              
+
               const dx = t.position.x - GizmoInitialPos.x;
               const dy = t.position.y - GizmoInitialPos.y;
               const dz = t.position.z - GizmoInitialPos.z;
@@ -5582,37 +6334,37 @@ function MultiSelectGizmo({ selectedForGroup, walls, transformMode, setWalls, or
               const dsz = t.scale.z - GizmoInitialScale.z;
 
               setWalls(prev => prev.map(w => {
-                 let changed = false;
-                 let newW = { ...w };
+                let changed = false;
+                let newW = { ...w };
 
-                 if (selectedForGroup.includes(w.id)) {
-                    newW.position = [w.position[0] + dx, w.position[1] + dy, w.position[2] + dz];
-                    newW.rotation = [w.rotation[0] + drx, w.rotation[1] + dry, w.rotation[2] + drz];
-                    newW.scale = [w.scale[0] + dsx, w.scale[1] + dsy, w.scale[2] + dsz];
-                    changed = true;
-                 }
+                if (selectedForGroup.includes(w.id)) {
+                  newW.position = [w.position[0] + dx, w.position[1] + dy, w.position[2] + dz];
+                  newW.rotation = [w.rotation[0] + drx, w.rotation[1] + dry, w.rotation[2] + drz];
+                  newW.scale = [w.scale[0] + dsx, w.scale[1] + dsy, w.scale[2] + dsz];
+                  changed = true;
+                }
 
-                 if (w.type === 'custom_group' && w.children) {
-                    let childChanged = false;
-                    const newChildren = w.children.map(c => {
-                       if (selectedForGroup.includes(c.id)) {
-                          childChanged = true;
-                          return {
-                             ...c,
-                             position: [(c.position?.[0]||0) + dx, (c.position?.[1]||0) + dy, (c.position?.[2]||0) + dz],
-                             rotation: [(c.rotation?.[0]||0) + drx, (c.rotation?.[1]||0) + dry, (c.rotation?.[2]||0) + drz],
-                             scale: [(c.scale?.[0]||1) + dsx, (c.scale?.[1]||1) + dsy, (c.scale?.[2]||1) + dsz],
-                          };
-                       }
-                       return c;
-                    });
-                    if (childChanged) {
-                       newW.children = newChildren;
-                       changed = true;
+                if (w.type === 'custom_group' && w.children) {
+                  let childChanged = false;
+                  const newChildren = w.children.map(c => {
+                    if (selectedForGroup.includes(c.id)) {
+                      childChanged = true;
+                      return {
+                        ...c,
+                        position: [(c.position?.[0] || 0) + dx, (c.position?.[1] || 0) + dy, (c.position?.[2] || 0) + dz],
+                        rotation: [(c.rotation?.[0] || 0) + drx, (c.rotation?.[1] || 0) + dry, (c.rotation?.[2] || 0) + drz],
+                        scale: [(c.scale?.[0] || 1) + dsx, (c.scale?.[1] || 1) + dsy, (c.scale?.[2] || 1) + dsz],
+                      };
                     }
-                 }
+                    return c;
+                  });
+                  if (childChanged) {
+                    newW.children = newChildren;
+                    changed = true;
+                  }
+                }
 
-                 return changed ? newW : w;
+                return changed ? newW : w;
               }));
 
               dragStartData.current = null;
@@ -5990,7 +6742,7 @@ function RoomInteriorFloor({ walls, floorPreset = 'warm_oak', onClick }) {
 /* ─────────────────────────────────────────────────────────────────────────
    Room Layout Environment
 ───────────────────────────────────────────────────────────────────────── */
-function RoomLayout({ 
+function RoomLayout({
   devices, editMode, activeTab,
   walls, setWalls,
   selectedObj, setSelectedObj,
@@ -6019,6 +6771,7 @@ function RoomLayout({
   const isLightMode = useIsLightMode();
   const [drawStartPoint, setDrawStartPoint] = useState(null);
   const [drawHoverPoint, setDrawHoverPoint] = useState(null);
+  const [alignmentGuideState, setAlignmentGuideState] = useState(null);
 
   useEffect(() => {
     if (!drawWallMode) {
@@ -6111,7 +6864,7 @@ function RoomLayout({
         orbitRef.current.update();
       }
     };
-    
+
     const handleZoomIn = () => {
       if (orbitRef.current) {
         const cam = orbitRef.current.object;
@@ -6126,7 +6879,7 @@ function RoomLayout({
         const cam = orbitRef.current.object;
         const target = orbitRef.current.target;
         const distance = cam.position.distanceTo(target);
-        if(distance < orbitRef.current.maxDistance) {
+        if (distance < orbitRef.current.maxDistance) {
           cam.position.lerp(target, -0.2);
           orbitRef.current.update();
         }
@@ -6137,12 +6890,7 @@ function RoomLayout({
     window.addEventListener('orbit-camera', handleOrbitView);
     window.addEventListener('zoom-in', handleZoomIn);
     window.addEventListener('zoom-out', handleZoomOut);
-    
-    // Enable keyboard events for OrbitControls
-    if (orbitRef.current) {
-      orbitRef.current.listenToKeyEvents(window);
-    }
-    
+
     return () => {
       window.removeEventListener('reset-camera', handleReset);
       window.removeEventListener('orbit-camera', handleOrbitView);
@@ -6150,6 +6898,100 @@ function RoomLayout({
       window.removeEventListener('zoom-out', handleZoomOut);
     };
   }, []);
+
+  // Smooth 60fps Camera-Relative Keyboard Panning (Arrow Keys & WASD when not exploring with Avatar)
+  const panKeysRef = useRef(new Set());
+  const panForwardVec = useRef(new THREE.Vector3());
+  const panRightVec = useRef(new THREE.Vector3());
+  const panDeltaVec = useRef(new THREE.Vector3());
+
+  useEffect(() => {
+    if (isSidebarPreview) return;
+
+    const isPanKey = (key) =>
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'].includes(key);
+
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!isPanKey(e.key)) return;
+      // Let ThirdPersonAvatar handle WASD/Arrows in Explore Mode
+      if (isExploreMode) return;
+      // Let wall-nudge handler move selected wall when Arrow keys are pressed on a selected wall
+      const isArrow = e.key.startsWith('Arrow');
+      if (isArrow && editMode && selectedObj && selectedObj.type === 'wall' && transformMode !== 'camera') {
+        return;
+      }
+
+      e.preventDefault();
+      panKeysRef.current.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+      if (e.shiftKey) panKeysRef.current.add('Shift');
+    };
+
+    const onKeyUp = (e) => {
+      panKeysRef.current.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+      if (!e.shiftKey) panKeysRef.current.delete('Shift');
+    };
+
+    const onBlur = () => {
+      panKeysRef.current.clear();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      panKeysRef.current.clear();
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [isSidebarPreview, isExploreMode, editMode, selectedObj, transformMode]);
+
+  useFrame((_, delta) => {
+    if (isSidebarPreview || isExploreMode || panKeysRef.current.size === 0) return;
+    const ctrl = orbitRef?.current;
+    if (!ctrl || !ctrl.object) return;
+
+    const keys = panKeysRef.current;
+    let moveFwd = 0;
+    let moveRight = 0;
+    if (keys.has('ArrowUp') || keys.has('w')) moveFwd += 1;
+    if (keys.has('ArrowDown') || keys.has('s')) moveFwd -= 1;
+    if (keys.has('ArrowRight') || keys.has('d')) moveRight += 1;
+    if (keys.has('ArrowLeft') || keys.has('a')) moveRight -= 1;
+    if (moveFwd === 0 && moveRight === 0) return;
+
+    const cam = ctrl.object;
+    const target = ctrl.target;
+    const dt = Math.min(delta, 0.05);
+    const camDist = cam.position.distanceTo(target);
+    const speed = Math.max(7, camDist * 0.72) * (keys.has('Shift') ? 2.1 : 1);
+
+    // Compute camera-relative horizontal forward & right axes on XZ plane
+    const fwd = panForwardVec.current;
+    const right = panRightVec.current;
+    if (cameraViewMode === 'top2d') {
+      fwd.set(0, 0, -1);
+      right.set(1, 0, 0);
+    } else {
+      cam.getWorldDirection(fwd);
+      fwd.y = 0;
+      if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1);
+      else fwd.normalize();
+      right.set(-fwd.z, 0, fwd.x).normalize();
+    }
+
+    const move = panDeltaVec.current;
+    move.set(0, 0, 0).addScaledVector(fwd, moveFwd).addScaledVector(right, moveRight);
+    if (move.lengthSq() > 0) {
+      move.normalize().multiplyScalar(speed * dt);
+      cam.position.add(move);
+      target.add(move);
+      ctrl.update();
+    }
+  });
 
   // Keyboard Movement & Camera Follow
   useEffect(() => {
@@ -6170,10 +7012,10 @@ function RoomLayout({
 
         if (dx !== 0 || dz !== 0) {
           e.preventDefault();
-          
+
           setWalls(prev => {
             let updatedWorldPos = null;
-            
+
             const newWalls = prev.map(w => {
               if (w.id === selectedObj.id) {
                 if (w.locked) return w;
@@ -6201,7 +7043,7 @@ function RoomLayout({
             if (updatedWorldPos && orbitRef.current) {
               const cam = orbitRef.current.object;
               const target = orbitRef.current.target;
-              
+
               target.x += dx;
               target.z += dz;
               cam.position.x += dx;
@@ -6219,11 +7061,66 @@ function RoomLayout({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [editMode, selectedObj, transformMode, snapEnabled]);
 
+  const resolveDrawPointWithSnap = (rawX, rawZ) => {
+    let sx = snapEnabled ? Math.round(rawX * 4) / 4 : rawX;
+    let sz = snapEnabled ? Math.round(rawZ * 4) / 4 : rawZ;
+    const guides = [];
+    const snapPoints = [];
+    const segs = flattenStructuralWalls(walls);
+    const snapDist = snapEnabled ? 0.55 : 0.28;
+    const alignDist = snapEnabled ? 0.32 : 0.16;
+
+    // 1. Snap to existing wall endpoints or start point
+    let bestEnd = null;
+    for (const seg of segs) {
+      for (const [ex, ez] of [[seg.ax, seg.az], [seg.bx, seg.bz]]) {
+        const d = Math.hypot(rawX - ex, rawZ - ez);
+        if (d <= snapDist && (!bestEnd || d < bestEnd.d)) {
+          bestEnd = { d, x: ex, z: ez };
+        }
+      }
+    }
+    if (bestEnd) {
+      sx = bestEnd.x;
+      sz = bestEnd.z;
+      snapPoints.push([sx, sz]);
+    } else {
+      // 2. Align X/Z to drawStartPoint or existing wall endpoints
+      let bestX = null;
+      let bestZ = null;
+      const candidates = [];
+      if (drawStartPoint) candidates.push({ x: drawStartPoint[0], z: drawStartPoint[1] });
+      for (const seg of segs) {
+        candidates.push({ x: seg.ax, z: seg.az }, { x: seg.bx, z: seg.bz });
+      }
+      for (const c of candidates) {
+        const dx = Math.abs(rawX - c.x);
+        if (dx <= alignDist && (!bestX || dx < bestX.d)) {
+          bestX = { d: dx, x: c.x, minZ: Math.min(rawZ, c.z) - 1.5, maxZ: Math.max(rawZ, c.z) + 1.5 };
+        }
+        const dz = Math.abs(rawZ - c.z);
+        if (dz <= alignDist && (!bestZ || dz < bestZ.d)) {
+          bestZ = { d: dz, z: c.z, minX: Math.min(rawX, c.x) - 1.5, maxX: Math.max(rawX, c.x) + 1.5 };
+        }
+      }
+      if (bestX) {
+        sx = bestX.x;
+        guides.push({ axis: 'x', points: [[bestX.x, 0.08, bestX.minZ], [bestX.x, 0.08, bestX.maxZ]], color: '#38bdf8' });
+      }
+      if (bestZ) {
+        sz = bestZ.z;
+        guides.push({ axis: 'z', points: [[bestZ.minX, 0.08, bestZ.z], [bestZ.maxX, 0.08, bestZ.z]], color: '#f472b6' });
+      }
+    }
+    return { sx, sz, guides, snapPoints };
+  };
+
   const handleFloorClick = (e) => {
     if (!editMode) return;
     e.stopPropagation();
-    const sx = snapEnabled ? Math.round(e.point.x * 4) / 4 : e.point.x;
-    const sz = snapEnabled ? Math.round(e.point.z * 4) / 4 : e.point.z;
+    const { sx, sz } = drawWallMode
+      ? resolveDrawPointWithSnap(e.point.x, e.point.z)
+      : { sx: snapEnabled ? Math.round(e.point.x * 4) / 4 : e.point.x, sz: snapEnabled ? Math.round(e.point.z * 4) / 4 : e.point.z };
 
     // Interactive Point-to-Point Wall Drawing Mode (Klik Titik A -> Klik Titik B)
     if (drawWallMode && onDrawWallSegment) {
@@ -6238,11 +7135,12 @@ function RoomLayout({
           // Chain to next point so user can draw connected perimeter walls continuously
           setDrawStartPoint([sx, sz]);
           setDrawHoverPoint([sx, sz]);
+          setAlignmentGuideState(null);
         }
       }
       return;
     }
-    
+
     if (activeTab === 'devices' && selectedObj?.type === 'device_spawn') {
       onPlaceDevice(selectedObj.id, [sx, 0.5, sz]);
     } else if (activeTab === 'walls') {
@@ -6251,10 +7149,14 @@ function RoomLayout({
   };
 
   const handleFloorPointerMove = (e) => {
-    if (!drawWallMode || !drawStartPoint) return;
-    const sx = snapEnabled ? Math.round(e.point.x * 4) / 4 : e.point.x;
-    const sz = snapEnabled ? Math.round(e.point.z * 4) / 4 : e.point.z;
-    setDrawHoverPoint([sx, sz]);
+    if (!drawWallMode) return;
+    const { sx, sz, guides, snapPoints } = resolveDrawPointWithSnap(e.point.x, e.point.z);
+    if (drawStartPoint) {
+      setDrawHoverPoint([sx, sz]);
+    }
+    setAlignmentGuideState(
+      guides.length > 0 || snapPoints.length > 0 ? { guides, snapPoints } : null
+    );
   };
 
   const previewWallData = React.useMemo(() => {
@@ -6273,40 +7175,40 @@ function RoomLayout({
 
   return (
     <>
-      <TopDownCameraController 
-        isSidebarPreview={isSidebarPreview} 
-        walls={walls} 
-        orbitRef={orbitRef} 
+      <TopDownCameraController
+        isSidebarPreview={isSidebarPreview}
+        walls={walls}
+        orbitRef={orbitRef}
       />
 
-      <OrbitControls 
-        ref={orbitRef} 
-        makeDefault 
+      <OrbitControls
+        ref={orbitRef}
+        makeDefault
         enabled={!isSidebarPreview}
-        minPolarAngle={cameraViewMode === 'top2d' ? 0 : Math.PI / 8} 
-        maxPolarAngle={cameraViewMode === 'top2d' ? 0.01 : Math.PI / 2.1} 
-        minDistance={2} 
-        maxDistance={cameraViewMode === 'top2d' ? 2000 : 200} 
+        minPolarAngle={cameraViewMode === 'top2d' ? 0 : Math.PI / 8}
+        maxPolarAngle={cameraViewMode === 'top2d' ? 0.01 : Math.PI / 2.1}
+        minDistance={2}
+        maxDistance={cameraViewMode === 'top2d' ? 2000 : 200}
         enablePan={!isSidebarPreview}
         enableZoom={!isSidebarPreview}
         enableRotate={!isSidebarPreview && cameraViewMode !== 'top2d'}
         keyPanSpeed={20}
         screenSpacePanning={cameraViewMode === 'top2d'}
       />
-      
+
       <group position={[0, -1, 0]}>
         {/* Avatar 3D hanya muncul saat Mode Jelajah aktif */}
         {isExploreMode && !isCapturing && !isSidebarPreview && (
           <ThirdPersonAvatar orbitRef={orbitRef} walls={walls} isExploreMode={isExploreMode} />
         )}
-        
+
         {/* Lantai Studio Arsitektur HomeByMe (Clean Light Architectural Grid) */}
         {!isCapturing && (
-          <RoundedBox 
-            args={[floorSize, 0.2, floorSize]} 
-            radius={0.05} 
-            smoothness={4} 
-            position={[0, -0.1, 0]} 
+          <RoundedBox
+            args={[floorSize, 0.2, floorSize]}
+            radius={0.05}
+            smoothness={4}
+            position={[0, -0.1, 0]}
             receiveShadow={!isBlueprint}
             onClick={handleFloorClick}
             onPointerMove={handleFloorPointerMove}
@@ -6324,10 +7226,10 @@ function RoomLayout({
             }}
             onPointerOut={() => { document.body.style.cursor = 'auto'; }}
           >
-            <meshStandardMaterial 
-              color={isBlueprint ? (isLightMode ? '#ffffff' : '#080c18') : (isLightMode ? '#f1f5f9' : '#060811')} 
-              roughness={isBlueprint ? 1 : (isLightMode ? 0.78 : 0.92)} 
-              metalness={isBlueprint ? 0 : 0.02} 
+            <meshStandardMaterial
+              color={isBlueprint ? (isLightMode ? '#ffffff' : '#080c18') : (isLightMode ? '#f1f5f9' : '#060811')}
+              roughness={isBlueprint ? 1 : (isLightMode ? 0.78 : 0.92)}
+              metalness={isBlueprint ? 0 : 0.02}
             />
           </RoundedBox>
         )}
@@ -6335,23 +7237,23 @@ function RoomLayout({
         {/* Architectural Tile Grid (Subtle in 3D Studio, Prominent in Draw/Blueprint/Light Mode) */}
         {!isCapturing && (
           <React.Fragment key={`${isLightMode ? 'light' : 'dark'}-${drawWallMode || isBlueprint ? 'edit' : 'studio'}`}>
-            <gridHelper 
+            <gridHelper
               args={[
                 floorSize,
                 floorSize,
                 isLightMode ? '#dcdfe6' : ((drawWallMode || isBlueprint) ? '#1e293b' : '#0e1424'),
                 isLightMode ? '#e5e7eb' : ((drawWallMode || isBlueprint) ? '#151e30' : '#0a0f1c')
-              ]} 
-              position={[0, 0.005, 0]} 
+              ]}
+              position={[0, 0.005, 0]}
             />
-            <gridHelper 
+            <gridHelper
               args={[
                 floorSize,
                 Math.round(floorSize / 4),
                 isLightMode ? '#cbd0d9' : ((drawWallMode || isBlueprint) ? '#334155' : '#131b2e'),
                 isLightMode ? '#dcdfe6' : ((drawWallMode || isBlueprint) ? '#1e293b' : '#0d1322')
-              ]} 
-              position={[0, 0.009, 0]} 
+              ]}
+              position={[0, 0.009, 0]}
             />
           </React.Fragment>
         )}
@@ -6390,17 +7292,26 @@ function RoomLayout({
           <RoomDimensionRuler walls={walls} visible={isBlueprint || showRuler} isBlueprint={isBlueprint} />
         )}
 
+        {/* Smart CAD Alignment Guide Lines & Magnetic Snap Indicators (Visible while dragging/aligning walls) */}
+        {editMode && !isBlueprint && !isSidebarPreview && (
+          <WallAlignmentGuidesOverlay guideState={alignmentGuideState} />
+        )}
+
+        {/* Seamless Architectural Corner & T-Junction Connectors (Eliminates corner notches/gaps) */}
+        <WallCornerJoints walls={walls} isCapturing={isBlueprint} />
+
         {/* Tembok (Walls) */}
         {walls.map((wall) => {
           if (wall.hidden) return null;
 
           // If a child of this group is selected, pass selectedObj down so group knows to skip it
           const isSelected = editMode && ((selectedObj?.type === 'wall' && selectedObj?.id === wall.id) || selectedForGroup.includes(wall.id));
-          
+
           return (
-            <WallBlockWithTransform 
+            <WallBlockWithTransform
               key={wall.id}
               wall={wall}
+              allWalls={walls}
               isSelected={isSelected}
               selectedObj={selectedObj}
               selectedForGroup={selectedForGroup}
@@ -6411,6 +7322,8 @@ function RoomLayout({
               setWalls={setWalls}
               orbitRef={orbitRef}
               isCapturing={isBlueprint}
+              snapEnabled={snapEnabled}
+              onAlignmentGuidesChange={setAlignmentGuideState}
             />
           );
         })}
@@ -6424,7 +7337,7 @@ function RoomLayout({
           const isSelected = editMode && selectedObj?.type === 'device' && selectedObj?.id === dev.id;
 
           return (
-            <DeviceNodeWithTransform 
+            <DeviceNodeWithTransform
               key={dev.id}
               dev={dev}
               isSelected={isSelected}
@@ -6445,12 +7358,12 @@ function RoomLayout({
         })}
       </group>
       {editMode && (
-        <MultiSelectGizmo 
-          selectedForGroup={selectedForGroup} 
-          walls={walls} 
-          transformMode={transformMode} 
-          setWalls={setWalls} 
-          orbitRef={orbitRef} 
+        <MultiSelectGizmo
+          selectedForGroup={selectedForGroup}
+          walls={walls}
+          transformMode={transformMode}
+          setWalls={setWalls}
+          orbitRef={orbitRef}
         />
       )}
     </>
@@ -6465,22 +7378,51 @@ function createBlankRoomDefault() {
   return [
     { id: 'wall_north', name: 'Dinding Utara', type: 'wall', materialPreset: 'matte_slate', position: [0, 2, -4.5], scale: [9.35, 4, 0.35], rotation: [0, 0, 0] },
     { id: 'wall_south', name: 'Dinding Selatan (Pintu)', type: 'door_wall', materialPreset: 'matte_slate', position: [0, 2, 4.5], scale: [9.35, 4, 0.35], rotation: [0, 0, 0] },
-    { id: 'wall_west', name: 'Dinding Barat', type: 'wall', materialPreset: 'matte_slate', position: [-4.5, 2, 0], scale: [0.35, 4, 8.65], rotation: [0, 0, 0] },
-    { id: 'wall_east', name: 'Dinding Timur', type: 'wall', materialPreset: 'matte_slate', position: [4.5, 2, 0], scale: [0.35, 4, 8.65], rotation: [0, 0, 0] },
+    { id: 'wall_west', name: 'Dinding Barat', type: 'wall', materialPreset: 'matte_slate', position: [-4.5, 2, 0], scale: [9.0, 4, 0.35], rotation: [0, Math.PI / 2, 0] },
+    { id: 'wall_east', name: 'Dinding Timur', type: 'wall', materialPreset: 'matte_slate', position: [4.5, 2, 0], scale: [9.0, 4, 0.35], rotation: [0, Math.PI / 2, 0] },
   ];
+}
+
+/* Normalize legacy Z-major walls (e.g. scale [0.35, 4, 8.65], rotY 0) to canonical X-major [length, height, thickness] */
+function normalizeWallOrientation(wall) {
+  if (!wall || typeof wall !== 'object') return wall;
+  if (wall.type === 'custom_group' && Array.isArray(wall.children)) {
+    return { ...wall, children: wall.children.map(normalizeWallOrientation) };
+  }
+  const t = wall.type || 'wall';
+  if (t !== 'wall' && t !== 'glass_wall') return wall;
+  const sx = Number(wall.scale?.[0] || 0);
+  const sy = Number(wall.scale?.[1] || 4);
+  const sz = Number(wall.scale?.[2] || 0);
+  if (sz > sx * 1.05 && sx > 0) {
+    const rx = Number(wall.rotation?.[0] || 0);
+    const ry = Number(wall.rotation?.[1] || 0);
+    const rz = Number(wall.rotation?.[2] || 0);
+    return {
+      ...wall,
+      scale: [sz, sy, sx],
+      rotation: [rx, ry + Math.PI / 2, rz],
+    };
+  }
+  return wall;
+}
+
+function normalizeWallListOrientation(list) {
+  return Array.isArray(list) ? list.map(normalizeWallOrientation) : [];
 }
 
 function createFloorPlanTemplate(templateId) {
   const ts = Date.now();
-  const w = (suffix, name, type, position, scale, rotation = [0, 0, 0], materialPreset = 'matte_slate') => ({
-    id: `${templateId}_${suffix}_${ts}`,
-    name,
-    type,
-    materialPreset,
-    position,
-    scale,
-    rotation,
-  });
+  const w = (suffix, name, type, position, scale, rotation = [0, 0, 0], materialPreset = 'matte_slate') =>
+    normalizeWallOrientation({
+      id: `${templateId}_${suffix}_${ts}`,
+      name,
+      type,
+      materialPreset,
+      position,
+      scale,
+      rotation,
+    });
 
   if (templateId === 'tpl_studio') {
     return [
@@ -6882,6 +7824,20 @@ function ArchSymbol({ type, active = false, dark = false }) {
         </>
       )}
 
+      {type === 'door_window_wall' && (
+        <>
+          {/* Left door opening + swing arc */}
+          <rect x="4" y="30" width="4" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="8" y="18" width="2.2" height="12" fill="#ffffff" stroke={stroke} strokeWidth="1.2" />
+          <path d="M10.2 18A11.5 11.5 0 0 1 20 30" stroke={stroke} strokeWidth="1.2" />
+          {/* Middle pillar + right embedded window + end stub */}
+          <rect x="20" y="30" width="5" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <rect x="25" y="31.5" width="14" height="4" fill="#ffffff" stroke={stroke} strokeWidth="1.2" />
+          <line x1="25" y1="33.5" x2="39" y2="33.5" stroke={stroke} strokeWidth="1" />
+          <rect x="39" y="30" width="5" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
+        </>
+      )}
+
       {type === 'door_wall_double' && (
         <>
           <rect x="6" y="30" width="6" height="7" fill={fill} stroke={stroke} strokeWidth="1.4" />
@@ -7086,11 +8042,11 @@ function ArchSymbol({ type, active = false, dark = false }) {
 /* ─────────────────────────────────────────────────────────────────────────
    Main Page
 ───────────────────────────────────────────────────────────────────────── */
-export default function FloorPlan({ 
-  hideHeader = false, 
-  isWidget = false, 
+export default function FloorPlan({
+  hideHeader = false,
+  isWidget = false,
   isSidebarPreview = false,
-  roomId = 'default', 
+  roomId = 'default',
   roomName = '',
   initialDevices = null,
   roomsList = [],
@@ -7149,13 +8105,26 @@ export default function FloorPlan({
           return { ...w, text: cleanRoomName };
         }
       }
-      return w;
+      return normalizeWallOrientation(w);
     });
     return parsed;
   });
 
   const [selectedObj, setSelectedObj] = useState(null);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [selectedForGroup, setSelectedForGroup] = useState([]);
+
+  // Otomatis buka kembali panel Inspector saat user mengklik objek/tembok di kanvas 3D
+  useEffect(() => {
+    setInspectorCollapsed(false);
+  }, [selectedObj]);
+
+  // Sembunyikan panel kanan secara otomatis saat user mulai drag/geser/putar/ubah ukuran objek di 3D
+  useEffect(() => {
+    const onTransformStart = () => setInspectorCollapsed(true);
+    window.addEventListener('floorplan-transform-start', onTransformStart);
+    return () => window.removeEventListener('floorplan-transform-start', onTransformStart);
+  }, []);
   const [isExploreMode, setIsExploreMode] = useState(false);
   const effectiveEditMode = editMode && !isExploreMode;
   const [isCapturing, setIsCapturing] = useState(false);
@@ -7195,7 +8164,7 @@ export default function FloorPlan({
       const next = { ...prev, [deviceId]: nextCfg };
       try {
         localStorage.setItem(getUserScopedKey('videalink_3d_device_hud_v2'), JSON.stringify(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -7236,7 +8205,7 @@ export default function FloorPlan({
   const [wallsHistory, setWallsHistory] = useState(() => {
     const saved = localStorage.getItem(getUserScopedKey(`iot_layout_walls_${roomId}`))
       || (roomId !== 'default' ? localStorage.getItem(`iot_layout_walls_${roomId}`) : null);
-    return [saved ? JSON.parse(saved) : []];
+    return [saved ? normalizeWallListOrientation(JSON.parse(saved)) : []];
   });
   const [historyIndex, setHistoryIndex] = useState(0);
 
@@ -7382,11 +8351,11 @@ export default function FloorPlan({
           (roomId !== 'default' ? localStorage.getItem(`iot_layout_walls_${roomId}`) : null);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) setWalls(parsed);
+          if (Array.isArray(parsed) && parsed.length > 0) setWalls(normalizeWallListOrientation(parsed));
         }
         const savedFloor = localStorage.getItem(getUserScopedKey(`iot_layout_floor_${roomId}`));
         if (savedFloor) setFloorPreset(savedFloor);
-      } catch {}
+      } catch { }
     };
     window.addEventListener('floorplan-layout-saved', onSaved);
     return () => window.removeEventListener('floorplan-layout-saved', onSaved);
@@ -7634,7 +8603,7 @@ export default function FloorPlan({
     });
 
     if (itemsToGroup.length < 2) return;
-    
+
     let cx = 0, cy = 0, cz = 0;
     itemsToGroup.forEach(item => {
       cx += item.worldPos[0];
@@ -7676,7 +8645,7 @@ export default function FloorPlan({
       });
       return [...newWalls, newGroup];
     });
-    
+
     setSelectedForGroup([]);
     setSelectedObj({ type: 'wall', id: newGroup.id });
   };
@@ -7685,7 +8654,7 @@ export default function FloorPlan({
     if (selectedObj?.type !== 'wall') return;
     const groupWall = walls.find(w => w.id === selectedObj.id);
     if (!groupWall || groupWall.type !== 'custom_group') return;
-    
+
     const newWalls = groupWall.children.map((child, i) => {
       return {
         ...child,
@@ -7738,7 +8707,7 @@ export default function FloorPlan({
     const handleKeyDown = (e) => {
       if (!effectiveEditMode) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
-      
+
       if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedObj?.type === 'wall' || selectedForGroup.length > 0)) {
         handleDeleteWall();
       }
@@ -7862,7 +8831,7 @@ export default function FloorPlan({
       try {
         const parsed = JSON.parse(event.target.result);
         if (Array.isArray(parsed)) {
-          setWallsWithHistory(parsed);
+          setWallsWithHistory(normalizeWallListOrientation(parsed));
           Swal.fire({
             target: containerRef.current || document.body,
             title: 'Berhasil',
@@ -7887,29 +8856,29 @@ export default function FloorPlan({
 
   const handlePlaceDevice = async (id, position, rotation, scale) => {
     const updatedRoomId = roomId === 'default' ? null : Number(roomId);
-    
+
     setDevices(prev => prev.map(d => {
       if (d.id !== id) return d;
       const config = { ...(d.broker_config || {}) };
       if (position) config.position = position;
       if (rotation) config.rotation = rotation;
       if (scale) config.scale = scale;
-      return { 
-        ...d, 
+      return {
+        ...d,
         room_id: updatedRoomId !== null ? updatedRoomId : d.room_id,
-        broker_config: config 
+        broker_config: config
       };
     }));
-    
+
     const device = devices.find(d => d.id === id);
     if (device) {
       const config = { ...(device.broker_config || {}) };
       if (position) config.position = position;
       if (rotation) config.rotation = rotation;
       if (scale) config.scale = scale;
-      const payload = { 
-        ...device, 
-        broker_config: config 
+      const payload = {
+        ...device,
+        broker_config: config
       };
       if (updatedRoomId !== null) payload.room_id = updatedRoomId;
       devicesApi.update(id, payload).catch(console.error);
@@ -7958,9 +8927,9 @@ export default function FloorPlan({
         try {
           const res = exitFn?.call(document);
           if (res && typeof res.catch === 'function') {
-            res.catch(() => {});
+            res.catch(() => { });
           }
-        } catch {}
+        } catch { }
       }
       setIsFallbackFullscreen(false);
       setIsFullscreen(false);
@@ -8199,25 +9168,43 @@ export default function FloorPlan({
     );
   };
 
-  const updateInspectedWallType = (newType) => {
-    if (!inspectedTarget?.obj) return;
-    const nextPreset = newType === 'glass_wall' ? 'glass_frosted' : (inspectedTarget.obj.materialPreset === 'glass_frosted' ? 'matte_slate' : inspectedTarget.obj.materialPreset);
+  const updateInspectedWallProps = (patch) => {
+    if (!inspectedTarget?.obj || !patch) return;
     setWallsWithHistory((prev) =>
       prev.map((w) => {
         if (w.id === inspectedTarget.obj.id) {
-          return { ...w, type: newType, materialPreset: nextPreset };
+          return { ...w, ...patch };
         }
         if (inspectedTarget.parentGroup && w.id === inspectedTarget.parentGroup.id && w.children) {
           return {
             ...w,
             children: w.children.map((c) =>
-              c.id === inspectedTarget.obj.id ? { ...c, type: newType, materialPreset: nextPreset } : c
+              c.id === inspectedTarget.obj.id ? { ...c, ...patch } : c
             ),
           };
         }
         return w;
       })
     );
+  };
+
+  const updateInspectedWallType = (newType) => {
+    if (!inspectedTarget?.obj) return;
+    if (newType === 'door_window_combo') {
+      const nextPreset = inspectedTarget.obj.materialPreset === 'glass_frosted' ? 'matte_slate' : inspectedTarget.obj.materialPreset;
+      const curType = String(inspectedTarget.obj.type || '');
+      const targetDoorType = curType.startsWith('door_wall') ? curType : 'door_wall_left';
+      updateInspectedWallProps({
+        type: targetDoorType,
+        materialPreset: nextPreset,
+        hasWindow: true,
+        doorWindowCount: inspectedTarget.obj.doorWindowCount || 1,
+      });
+      return;
+    }
+    const nextPreset = newType === 'glass_wall' ? 'glass_frosted' : (inspectedTarget.obj.materialPreset === 'glass_frosted' ? 'matte_slate' : inspectedTarget.obj.materialPreset);
+    const keepHasWindow = String(newType).startsWith('door_wall') ? inspectedTarget.obj.hasWindow : false;
+    updateInspectedWallProps({ type: newType, materialPreset: nextPreset, hasWindow: Boolean(keepHasWindow) });
   };
 
   const updateInspectedDoorStyle = (newDoorStyle) => {
@@ -8445,27 +9432,52 @@ export default function FloorPlan({
 
   const lightingIntensityScale = lightingMode === 'bright' ? 1.35 : lightingMode === 'warm' ? 0.85 : 1.0;
 
+  // Prevent browser page-zoom when user pinches on laptop touchpad over the 2D/3D viewport
+  // (Touchpad pinch emits wheel with ctrlKey=true on Chrome/Edge/Firefox and gesture* on Safari)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || isSidebarPreview) return;
+
+    const handleWheelCapture = (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+      }
+    };
+    const handleGesture = (e) => {
+      e.preventDefault();
+    };
+
+    el.addEventListener('wheel', handleWheelCapture, { passive: false, capture: true });
+    el.addEventListener('gesturestart', handleGesture, { passive: false });
+    el.addEventListener('gesturechange', handleGesture, { passive: false });
+    el.addEventListener('gestureend', handleGesture, { passive: false });
+
+    return () => {
+      el.removeEventListener('wheel', handleWheelCapture, { capture: true });
+      el.removeEventListener('gesturestart', handleGesture);
+      el.removeEventListener('gesturechange', handleGesture);
+      el.removeEventListener('gestureend', handleGesture);
+    };
+  }, [isSidebarPreview]);
+
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col select-none transition-colors duration-300 ${
-        isLightMode ? 'bg-[#f3f4f6] text-slate-800' : 'bg-[#0b1120] text-slate-100'
-      } ${
-        isFullscreen
+      className={`flex flex-col select-none transition-colors duration-300 ${isLightMode ? 'bg-[#f3f4f6] text-slate-800' : 'bg-[#0b1120] text-slate-100'
+        } ${isFullscreen
           ? `${isFallbackFullscreen ? 'fixed inset-0 z-[9999]' : ''} p-0 w-screen h-[100dvh] rounded-none border-0 overflow-hidden`
           : hideHeader
             ? 'p-0 w-full h-full'
-            : `p-0 w-full h-[calc(100dvh-6.5rem)] rounded-2xl border overflow-hidden shadow-xl ${
-                isLightMode ? 'border-slate-200/90' : 'border-slate-800/90'
-              }`
-      }`}
+            : `p-0 w-full h-[calc(100dvh-6.5rem)] rounded-2xl border overflow-hidden shadow-xl ${isLightMode ? 'border-slate-200/90' : 'border-slate-800/90'
+            }`
+        }`}
     >
       {/* Hidden JSON file input */}
       <input type="file" accept=".json" id="import-json" className="hidden" onChange={handleImportJSON} />
 
       {/* ── MAIN FULL-BLEED 3D ARCHITECTURAL VIEWPORT ── */}
       <div className="flex-1 flex min-h-0 relative overflow-hidden">
-        <div className={`flex-1 min-w-0 overflow-hidden relative transition-colors duration-300 ${isLightMode ? 'bg-[#f3f4f6]' : 'bg-[#0b1120]'}`}>
+        <div className={`flex-1 min-w-0 overflow-hidden relative touch-none overscroll-none transition-colors duration-300 ${isLightMode ? 'bg-[#f3f4f6]' : 'bg-[#0b1120]'}`}>
           {/* Widget Mode Floating Fullscreen Button */}
           {isWidget && !isFullscreen && !isSidebarPreview && (
             <div className="absolute top-3 right-3 z-20 flex gap-1.5">
@@ -8483,33 +9495,33 @@ export default function FloorPlan({
 
           {/* ── 1. TOP FLOATING UNIFIED WORKSPACE BAR ── */}
           {(isStudioEditor || isFullscreen) && !isSidebarPreview && (
-            <div className="absolute top-3.5 left-3.5 right-3.5 z-30 flex items-center justify-between gap-2 pointer-events-none">
+            <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-3.5 sm:left-3.5 sm:right-3.5 z-30 flex items-center justify-between gap-2 pointer-events-none">
               {/* Left Cluster: Unified Glass Bar */}
-              <div className="flex items-center gap-2 flex-wrap pointer-events-auto">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 pointer-events-auto">
                 {/* Primary Workspace Pill (Home + Room Selector) */}
-                <div className="h-11 px-1.5 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-[0_10px_28px_rgba(0,0,0,0.22)] flex items-center gap-1 text-slate-100 transition-colors">
+                <div className="h-9 sm:h-10 px-1 sm:px-1.5 rounded-xl bg-[#141312] border border-neutral-700/80 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center gap-0.5 sm:gap-1 text-neutral-100 transition-colors max-w-full">
                   <button
                     type="button"
                     onClick={() => {
                       if (onBackToList) onBackToList();
                       else handleSwitchCameraView('orbit');
                     }}
-                    className="w-8 h-8 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0"
                     title={onBackToList ? 'Kembali ke Daftar Ruangan' : 'Reset Kamera Ruangan'}
                   >
-                    <Home size={16} strokeWidth={2.1} />
+                    <Home size={15} strokeWidth={2.1} />
                   </button>
 
-                  <div className="w-px h-5 bg-slate-700/70 mx-0.5" />
+                  <div className="w-px h-4 sm:h-5 bg-slate-700/70 mx-0.5 shrink-0" />
 
-                  <div className="relative flex items-center gap-2 pl-2 pr-2.5 h-8 rounded-xl hover:bg-slate-800/70 transition-colors">
+                  <div className="relative flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 pr-2 sm:pr-2.5 h-7 sm:h-8 rounded-lg sm:rounded-xl hover:bg-slate-800/70 transition-colors min-w-0">
                     <span className="w-2 h-2 rounded-full bg-primary-500 shrink-0" />
                     {Array.isArray(roomsList) && roomsList.length > 1 && onSelectRoom ? (
-                      <div className="relative flex items-center">
+                      <div className="relative flex items-center min-w-0">
                         <select
                           value={roomId}
                           onChange={(e) => onSelectRoom(e.target.value)}
-                          className="appearance-none bg-transparent text-slate-100 font-bold text-[13px] tracking-tight focus:outline-none cursor-pointer pr-5"
+                          className="appearance-none bg-transparent text-slate-100 font-bold text-xs sm:text-[13px] tracking-tight focus:outline-none cursor-pointer pr-4 sm:pr-5 max-w-[120px] sm:max-w-[180px] truncate"
                         >
                           {roomsList.map((r) => (
                             <option key={r.id} value={r.id} className="bg-slate-900 text-slate-100">
@@ -8517,10 +9529,10 @@ export default function FloorPlan({
                             </option>
                           ))}
                         </select>
-                        <ChevronDown size={13} className="text-slate-400 pointer-events-none -ml-4" />
+                        <ChevronDown size={13} className="text-slate-400 pointer-events-none -ml-4 shrink-0" />
                       </div>
                     ) : (
-                      <span className="font-bold text-[13px] tracking-tight text-slate-100 truncate max-w-[160px]">
+                      <span className="font-bold text-xs sm:text-[13px] tracking-tight text-slate-100 truncate max-w-[120px] sm:max-w-[160px]">
                         {cleanRoomTitle}
                       </span>
                     )}
@@ -8528,16 +9540,79 @@ export default function FloorPlan({
                 </div>
               </div>
 
-              {/* Top-Right Compact Action: Fullscreen (automatically enters Edit Mode) */}
-              <div className="flex items-center gap-2 pointer-events-auto">
+              {/* Top-Right Cluster: Workspace Actions (Save / Undo / Redo / Export 2D / Help) + Fullscreen */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 pointer-events-auto">
+                {effectiveEditMode && (
+                  <div className="h-9 sm:h-10 px-1 sm:px-1.5 rounded-xl bg-[#141312] border border-neutral-700/80 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center gap-0.5 text-neutral-100">
+                    <div data-tour="tour-save-history" className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => saveLayout(true)}
+                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
+                        title="Simpan Layout 3D (Ctrl+S)"
+                      >
+                        <Save size={15} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleUndo}
+                        disabled={!canUndo}
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all ${canUndo
+                          ? 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 active:scale-95 cursor-pointer'
+                          : 'text-slate-600 cursor-not-allowed'
+                          }`}
+                        title="Undo (Ctrl+Z)"
+                      >
+                        <Undo2 size={15} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleRedo}
+                        disabled={!canRedo}
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all ${canRedo
+                          ? 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 active:scale-95 cursor-pointer'
+                          : 'text-slate-600 cursor-not-allowed'
+                          }`}
+                        title="Redo (Ctrl+Y)"
+                      >
+                        <Redo2 size={15} />
+                      </button>
+                    </div>
+
+                    <div className="w-px h-4 bg-slate-700/70 mx-0.5" />
+
+                    <button
+                      type="button"
+                      onClick={handleDownloadImage}
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
+                      title="Unduh Gambar Denah 2D (PNG)"
+                    >
+                      <Camera size={15} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowHelpPopover(!showHelpPopover)}
+                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all active:scale-95 cursor-pointer ${showHelpPopover
+                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                        }`}
+                      title="Bantuan & Import/Export JSON"
+                    >
+                      <HelpCircle size={15} />
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  className={`h-10 px-3.5 rounded-xl text-xs font-semibold border shadow-[0_2px_10px_rgba(0,0,0,0.08)] inline-flex items-center gap-1.5 transition-colors cursor-pointer backdrop-blur-md ${
-                    isFullscreen
-                      ? 'bg-blue-600 hover:bg-blue-500 text-white border-blue-500'
-                      : 'bg-slate-900/90 hover:bg-slate-800 text-slate-100 border-slate-700/80'
-                  }`}
+                  className={`h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl text-xs font-semibold border shadow-[0_8px_24px_rgba(0,0,0,0.4)] inline-flex items-center gap-1.5 transition-all cursor-pointer ${isFullscreen
+                    ? 'bg-white text-neutral-950 hover:bg-neutral-200 border-white'
+                    : 'bg-[#141312] hover:bg-[#1f1e1c] text-neutral-100 border-neutral-700/80'
+                    }`}
                   title={isFullscreen ? 'Keluar Layar Penuh & Simpan (Esc / F)' : 'Masuk Mode Edit Fullscreen (F)'}
                 >
                   {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
@@ -8549,8 +9624,8 @@ export default function FloorPlan({
 
           {/* ── 2. LEFT FLOATING PRO-CAD UNIFIED TOOL RAIL ── */}
           {effectiveEditMode && !isSidebarPreview && (
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 z-30 max-h-[calc(100%-8.5rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden">
-              <div className="w-12 py-2 px-1.5 rounded-2xl border bg-slate-900/95 border-slate-700/80 shadow-[0_12px_32px_rgba(0,0,0,0.28)] flex flex-col items-center gap-1 backdrop-blur-xl">
+            <div className="absolute left-2 sm:left-3.5 top-[3.5rem] sm:top-[4.25rem] z-30 max-h-[calc(100%-4.5rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden">
+              <div className="w-10 sm:w-11 py-1.5 px-1 rounded-xl sm:rounded-2xl border bg-[#141312] border-neutral-700/80 shadow-[0_12px_32px_rgba(0,0,0,0.5)] flex flex-col items-center gap-0.5">
                 {/* Group 1: Katalog & Layers [Struktur / Perangkat IoT / Material / Layers] */}
                 <button
                   type="button"
@@ -8561,14 +9636,13 @@ export default function FloorPlan({
                     setActiveTab('walls');
                     setActiveDrawer(isOpen ? null : 'build');
                   }}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                    activeDrawer && activeDrawer !== 'edit' && activeTab === 'walls'
-                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                  }`}
+                  className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${activeDrawer && activeDrawer !== 'edit' && activeTab === 'walls'
+                    ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                    : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
                   title="Katalog Struktur, Pintu, Jendela & Template Denah"
                 >
-                  <LayoutGrid size={17} />
+                  <LayoutGrid size={16} />
                 </button>
 
                 <button
@@ -8580,14 +9654,13 @@ export default function FloorPlan({
                     setActiveTab('devices');
                     setActiveDrawer(isOpen ? null : 'devices');
                   }}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                    activeDrawer && activeDrawer !== 'edit' && activeTab === 'devices'
-                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                  }`}
+                  className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${activeDrawer && activeDrawer !== 'edit' && activeTab === 'devices'
+                    ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                    : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
                   title="Perangkat & Sensor IoT Ruangan"
                 >
-                  <Cpu size={17} />
+                  <Cpu size={16} />
                 </button>
 
                 <button
@@ -8599,14 +9672,13 @@ export default function FloorPlan({
                     setActiveTab('material');
                     setActiveDrawer(isOpen ? null : 'material');
                   }}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                    activeDrawer && activeDrawer !== 'edit' && activeTab === 'material'
-                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                  }`}
+                  className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${activeDrawer && activeDrawer !== 'edit' && activeTab === 'material'
+                    ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                    : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
                   title="Material Dinding & Lantai"
                 >
-                  <Palette size={17} />
+                  <Palette size={16} />
                 </button>
 
                 <button
@@ -8617,199 +9689,137 @@ export default function FloorPlan({
                     if (next) setActiveDrawer(null);
                     setLayersPanelOpen(next);
                   }}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                    layersPanelOpen
-                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                  }`}
+                  className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${layersPanelOpen
+                    ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                    : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
                   title="Daftar Layer & Gabung Grup"
                 >
-                  <Layers size={16} />
+                  <Layers size={15} />
                 </button>
 
-                <div className="w-6 h-px bg-slate-700/70 my-1" />
+                <div className="w-5 h-px bg-slate-700/70 my-0.5" />
 
                 {/* Group 2: Buat Cepat [Gambar Dinding / Label Teks Zona] */}
-                <div data-tour="tour-draw" className="flex flex-col items-center gap-1">
+                <div data-tour="tour-draw" className="flex flex-col items-center gap-0.5">
                   <button
                     type="button"
                     onClick={() => setDrawWallMode(!drawWallMode)}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                      drawWallMode
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                    }`}
+                    className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${drawWallMode
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                      }`}
                     title={drawWallMode ? 'Matikan Mode Gambar Dinding' : 'Gambar Dinding Manual di Lantai (Titik A → B)'}
                   >
-                    <Edit3 size={16} />
+                    <Edit3 size={15} />
                   </button>
 
                   <button
                     type="button"
                     onClick={handleAddTextLabel}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
+                    className="w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
                     title="Tambah Label Nama Zona / Ruangan 3D"
                   >
-                    <Type size={16} />
+                    <Type size={15} />
                   </button>
                 </div>
 
-                <div className="w-6 h-px bg-slate-700/70 my-1" />
+                <div className="w-5 h-px bg-slate-700/70 my-0.5" />
 
                 {/* Group 3: Transformasi Objek [Geser / Putar / Ukuran] */}
-                <div data-tour="tour-transform" className="flex flex-col items-center gap-1">
+                <div data-tour="tour-transform" className="flex flex-col items-center gap-0.5">
                   <button
                     type="button"
-                    onClick={() => setTransformMode('translate')}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                      transformMode === 'translate'
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                    }`}
+                    onClick={() => {
+                      setTransformMode('translate');
+                      if (selectedObj) setInspectorCollapsed(true);
+                    }}
+                    className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${transformMode === 'translate'
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                      }`}
                     title="Mode Geser Objek"
                   >
-                    <Move size={16} />
+                    <Move size={15} />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setTransformMode('rotate')}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                      transformMode === 'rotate'
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                    }`}
+                    onClick={() => {
+                      setTransformMode('rotate');
+                      if (selectedObj) setInspectorCollapsed(true);
+                    }}
+                    className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${transformMode === 'rotate'
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                      }`}
                     title="Mode Putar Objek"
                   >
-                    <RotateCcw size={16} />
+                    <RotateCcw size={15} />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setTransformMode('scale')}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                      transformMode === 'scale'
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                    }`}
+                    onClick={() => {
+                      setTransformMode('scale');
+                      if (selectedObj) setInspectorCollapsed(true);
+                    }}
+                    className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${transformMode === 'scale'
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                      }`}
                     title="Mode Ubah Ukuran Dinding"
                   >
-                    <Maximize size={16} />
+                    <Maximize size={15} />
                   </button>
                 </div>
 
-                <div className="w-6 h-px bg-slate-700/70 my-1" />
+                <div className="w-5 h-px bg-slate-700/70 my-0.5" />
 
-                {/* Group 4: Proyek & Riwayat [Simpan / Undo / Redo] */}
-                <div data-tour="tour-save-history" className="flex flex-col items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => saveLayout(true)}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
-                    title="Simpan Layout 3D (Ctrl+S)"
-                  >
-                    <Save size={16} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleUndo}
-                    disabled={!canUndo}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
-                      canUndo
-                        ? 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 active:scale-95 cursor-pointer'
-                        : 'text-slate-600 cursor-not-allowed'
-                    }`}
-                    title="Undo (Ctrl+Z)"
-                  >
-                    <Undo2 size={16} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleRedo}
-                    disabled={!canRedo}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
-                      canRedo
-                        ? 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 active:scale-95 cursor-pointer'
-                        : 'text-slate-600 cursor-not-allowed'
-                    }`}
-                    title="Redo (Ctrl+Y)"
-                  >
-                    <Redo2 size={16} />
-                  </button>
-                </div>
-
-                <div className="w-6 h-px bg-slate-700/70 my-1" />
-
-                {/* Group 5: Utilitas [Penggaris / Snap Grid / Unduh 2D / Bantuan / Bersihkan] */}
-                <div data-tour="tour-utilities" className="flex flex-col items-center gap-1">
+                {/* Group 4: Utilitas Kanvas [Penggaris / Snap Grid / Bersihkan] */}
+                <div data-tour="tour-utilities" className="flex flex-col items-center gap-0.5">
                   <button
                     type="button"
                     onClick={() => setShowRuler(!showRuler)}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                      showRuler
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                    }`}
+                    className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${showRuler
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                      }`}
                     title={showRuler ? 'Sembunyikan Penggaris Dimensi (m)' : 'Tampilkan Penggaris Dimensi (m)'}
                   >
-                    <Ruler size={16} />
+                    <Ruler size={15} />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSnapEnabled(!snapEnabled)}
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                      snapEnabled
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                    }`}
+                    className={`w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${snapEnabled
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                      }`}
                     title={snapEnabled ? 'Snap Grid 0.25m Aktif' : 'Aktifkan Snap Grid 0.25m'}
                   >
-                    <Grid size={16} />
+                    <Grid size={15} />
                   </button>
 
                   <button
                     type="button"
-                    onClick={handleDownloadImage}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 transition-all active:scale-95 cursor-pointer"
-                    title="Unduh Gambar Denah 2D (PNG)"
+                    onClick={handleClearAll}
+                    className="w-8 h-8 rounded-lg sm:rounded-xl flex items-center justify-center text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 transition-all active:scale-95 cursor-pointer"
+                    title="Bersihkan Semua Tembok di Kanvas"
                   >
-                    <Camera size={16} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowHelpPopover(!showHelpPopover)}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                    showHelpPopover
-                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.45)]'
-                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                  }`}
-                  title="Bantuan & Import/Export JSON"
-                >
-                  <HelpCircle size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleClearAll}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 transition-all active:scale-95 cursor-pointer"
-                  title="Bersihkan Semua Tembok di Kanvas"
-                >
-                  <Trash2 size={16} />
-                </button>
               </div>
             </div>
           )}
 
-          {/* Floating Help & Import/Export Popover (Anchored beside Left Tool Rail) */}
+          {/* Floating Help & Import/Export Popover (Anchored below Top-Right Utility Bar) */}
           {effectiveEditMode && !isSidebarPreview && showHelpPopover && (
             <div
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute bottom-16 left-[4.5rem] w-64 p-3 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-slate-100 space-y-2 z-40"
+              className="absolute top-[3.5rem] sm:top-[4.25rem] right-2.5 sm:right-3.5 w-64 p-3 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl text-slate-100 space-y-2 z-40"
             >
               <div className="flex items-center justify-between pb-1.5 border-b border-slate-700/70">
                 <span className="text-xs font-bold text-slate-100">Proyek &amp; Bantuan</span>
@@ -8884,42 +9894,68 @@ export default function FloorPlan({
             const objType = String(inspectedTarget?.obj?.type || '');
             const isDoorObj = inspectedTarget?.kind !== 'device' && objType.startsWith('door_wall');
             const isWindowObj = inspectedTarget?.kind !== 'device' && WINDOW_DRAG_TYPES.has(objType);
+            const hasDoorAndWindow = isDoorObj && Boolean(inspectedTarget?.obj?.hasWindow);
             const isFrameOnlyObj = inspectedTarget?.kind !== 'device' && (objType === 'sliding_door' || objType === 'corner_window');
+            const isEditableWall = Boolean(inspectedTarget?.obj && !['furniture', 'text_label', 'custom_group', 'room'].includes(objType) && inspectedTarget.kind !== 'device');
+            const showWallTabs = isEditableWall && (isDoorObj || isWindowObj);
+            const rawPart = selectedObj?.part || null;
+            const activeWallTab = !showWallTabs
+              ? 'wall'
+              : rawPart === 'window' && (hasDoorAndWindow || isWindowObj)
+                ? 'window'
+                : rawPart === 'door' && isDoorObj
+                  ? 'door'
+                  : rawPart === 'wall'
+                    ? 'wall'
+                    : isDoorObj
+                      ? 'door'
+                      : isWindowObj
+                        ? 'window'
+                        : 'wall';
+            const setActiveWallTab = (tabId) => {
+              setSelectedObj((prev) => (prev ? { ...prev, part: tabId } : prev));
+            };
             const typeBadge = inspectedTarget?.kind === 'device'
               ? 'Perangkat IoT'
-              : isDoorObj
-                ? 'Dinding Berpintu'
-                : isWindowObj
-                  ? 'Dinding Jendela'
-                  : objType === 'sliding_door'
-                    ? 'Pintu Geser'
-                    : objType === 'corner_window'
-                      ? 'Jendela Sudut'
-                      : objType === 'glass_wall'
-                        ? 'Partisi Kaca'
-                        : objType === 'furniture'
-                          ? 'Furnitur 3D'
-                          : objType === 'custom_group'
-                            ? 'Grup Struktur'
-                            : 'Struktur Dinding';
+              : hasDoorAndWindow
+                ? 'Pintu + Jendela'
+                : isDoorObj
+                  ? 'Dinding Berpintu'
+                  : isWindowObj
+                    ? 'Dinding Jendela'
+                    : objType === 'sliding_door'
+                      ? 'Pintu Geser'
+                      : objType === 'corner_window'
+                        ? 'Jendela Sudut'
+                        : objType === 'glass_wall'
+                          ? 'Partisi Kaca'
+                          : objType === 'furniture'
+                            ? 'Furnitur 3D'
+                            : objType === 'custom_group'
+                              ? 'Grup Struktur'
+                              : 'Struktur Dinding';
+
+            if (inspectorCollapsed) {
+              return null;
+            }
 
             return (
               <div
                 onWheel={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
-                className="absolute right-4 top-[4.25rem] z-30 w-[272px] max-h-[calc(100%-5.25rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-[0_18px_48px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden text-slate-100 transition-colors"
+                className="absolute right-2.5 sm:right-4 top-[3.5rem] sm:top-[4.25rem] z-30 w-[min(272px,calc(100%-1.25rem))] sm:w-[272px] max-h-[calc(100%-7.25rem)] sm:max-h-[calc(100%-5.25rem)] bg-[#141312] border border-neutral-700/85 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] flex flex-col overflow-hidden text-neutral-100 transition-colors"
               >
                 {/* Sticky Inspector Header */}
-                <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-700/70 flex items-center justify-between gap-2">
+                <div className="shrink-0 px-3.5 py-2.5 border-b border-neutral-800 flex items-center justify-between gap-2 bg-[#1a1918]">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-lg bg-neutral-800 border border-neutral-700 text-amber-400 flex items-center justify-center shrink-0">
                       {isDoorObj ? <DoorOpen size={14} /> : inspectedTarget?.kind === 'device' ? <Cpu size={14} /> : <SlidersHorizontal size={14} />}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[12.5px] font-bold text-slate-100 truncate leading-tight">
+                      <div className="text-[12.5px] font-semibold text-white truncate leading-tight tracking-tight">
                         {inspectedTarget?.obj?.name || 'Edit Objek 3D'}
                       </div>
-                      <div className="text-[10px] font-medium text-slate-400 truncate mt-0.5">
+                      <div className="text-[10.5px] font-medium text-neutral-300 truncate mt-0.5">
                         {typeBadge}
                       </div>
                     </div>
@@ -8931,7 +9967,7 @@ export default function FloorPlan({
                       setSelectedObj(null);
                       setTransformMode('select');
                     }}
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                    className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-300 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                     title="Tutup Inspector"
                   >
                     <X size={14} />
@@ -8939,42 +9975,43 @@ export default function FloorPlan({
                 </div>
 
                 {/* Scrollable Inspector Body */}
-                <div className="flex-1 overflow-y-auto p-3 space-y-2.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-600/40 hover:[&::-webkit-scrollbar-thumb]:bg-slate-500/60">
-                  {/* 1. Compact 4-Column Segmented Transform Bar */}
-                  <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950/55 border border-slate-700/60">
-                    {[
-                      { mode: 'select', label: 'Pilih', icon: MousePointer2 },
-                      { mode: 'translate', label: 'Geser', icon: Move },
-                      { mode: 'rotate', label: 'Putar', icon: RotateCcw },
-                      { mode: 'scale', label: 'Ukuran', icon: Maximize },
-                    ].map((tool) => {
-                      const IconComp = tool.icon;
-                      const isAct = transformMode === tool.mode;
-                      return (
-                        <button
-                          key={tool.mode}
-                          type="button"
-                          onClick={() => setTransformMode(tool.mode)}
-                          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all duration-150 cursor-pointer ${
-                            isAct
-                              ? 'bg-blue-600 text-white shadow-sm'
-                              : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-                          }`}
-                        >
-                          <IconComp size={13} />
-                          <span>{tool.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-700 hover:[&::-webkit-scrollbar-thumb]:bg-neutral-600">
+                  {/* 1. Compact Transform & Quick Rotate Bar */}
+                  <div className="space-y-1.5">
+                    <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-xl bg-[#0d0c0b] border border-neutral-800">
+                      {[
+                        { mode: 'select', label: 'Pilih', icon: MousePointer2 },
+                        { mode: 'translate', label: 'Geser', icon: Move },
+                        { mode: 'rotate', label: 'Putar', icon: RotateCcw },
+                        { mode: 'scale', label: 'Ukuran', icon: Maximize },
+                      ].map((tool) => {
+                        const IconComp = tool.icon;
+                        const isAct = transformMode === tool.mode;
+                        return (
+                          <button
+                            key={tool.mode}
+                            type="button"
+                            onClick={() => {
+                              setTransformMode(tool.mode);
+                              setInspectorCollapsed(true);
+                            }}
+                            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium transition-all duration-150 cursor-pointer ${isAct
+                              ? 'bg-white text-neutral-950 font-semibold shadow-sm'
+                              : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                              }`}
+                          >
+                            <IconComp size={13} />
+                            <span>{tool.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                  {/* 2. Putar Cepat (-90° / +45° / +90°) */}
-                  {inspectedTarget && (
-                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-1.5">
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
-                        Putar Cepat
-                      </span>
-                      <div className="grid grid-cols-3 gap-1">
+                    {inspectedTarget && (
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10.5px] font-medium text-neutral-300 shrink-0 pr-1">
+                          Putar
+                        </span>
                         {[
                           { label: '-90°', deg: -90 },
                           { label: '+45°', deg: 45 },
@@ -8984,14 +10021,14 @@ export default function FloorPlan({
                             key={rot.label}
                             type="button"
                             onClick={() => rotateInspectedByDeg(rot.deg)}
-                            className="py-1.5 rounded-lg bg-slate-900/70 hover:bg-blue-500/20 hover:text-blue-300 hover:border-blue-500/40 text-slate-200 border border-slate-700/60 text-[11px] font-semibold font-mono tabular-nums transition-all duration-150 cursor-pointer"
+                            className="flex-1 py-1 rounded-lg bg-[#1e1d1b] hover:bg-[#2a2826] text-neutral-100 hover:text-white border border-neutral-700/80 text-[10.5px] font-medium font-mono tabular-nums transition-all duration-150 cursor-pointer"
                           >
                             {rot.label}
                           </button>
                         ))}
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
                   {/* 2b. Multi-Widget Configurator untuk Perangkat IoT (Tambah/Hapus Widget, Tipe, Field, Posisi Drag 3m) */}
                   {inspectedTarget?.kind === 'device' && inspectedTarget?.obj?.id && (() => {
@@ -9050,11 +10087,10 @@ export default function FloorPlan({
                                   <div
                                     key={w.id}
                                     onClick={() => setActiveDeviceWidgetId(w.id)}
-                                    className={`flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
-                                      isAct
-                                        ? 'bg-blue-500/20 text-blue-200 border-blue-500/50'
-                                        : 'bg-slate-900/65 hover:bg-slate-800 text-slate-200 border-slate-700/60'
-                                    }`}
+                                    className={`flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${isAct
+                                      ? 'bg-blue-500/20 text-blue-200 border-blue-500/50'
+                                      : 'bg-slate-900/65 hover:bg-slate-800 text-slate-200 border-slate-700/60'
+                                      }`}
                                   >
                                     <div className="flex items-center gap-1.5 min-w-0">
                                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${w.type === 'switch' ? 'bg-emerald-400' : 'bg-sky-400'}`} />
@@ -9096,11 +10132,10 @@ export default function FloorPlan({
                                   type="button"
                                   onClick={() => addWidget(m.id)}
                                   title={m.desc}
-                                  className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
-                                    m.id === 'switch'
-                                      ? 'bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-300 border-emerald-500/35 col-span-2'
-                                      : 'bg-slate-900/75 hover:bg-blue-500/20 hover:text-blue-300 text-slate-200 border-slate-700/60'
-                                  }`}
+                                  className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${m.id === 'switch'
+                                    ? 'bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-300 border-emerald-500/35 col-span-2'
+                                    : 'bg-slate-900/75 hover:bg-blue-500/20 hover:text-blue-300 text-slate-200 border-slate-700/60'
+                                    }`}
                                 >
                                   + {m.label}
                                 </button>
@@ -9130,11 +10165,10 @@ export default function FloorPlan({
                                     key={m.id}
                                     type="button"
                                     onClick={() => updateActiveWidget({ type: m.id })}
-                                    className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
-                                      isAct
-                                        ? 'bg-blue-500/20 text-blue-300 border-blue-500/50'
-                                        : 'bg-slate-900/70 hover:bg-slate-800 text-slate-300 border-slate-700/60'
-                                    }`}
+                                    className={`py-1 px-1.5 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${isAct
+                                      ? 'bg-blue-500/20 text-blue-300 border-blue-500/50'
+                                      : 'bg-slate-900/70 hover:bg-slate-800 text-slate-300 border-slate-700/60'
+                                      }`}
                                   >
                                     {m.label}
                                   </button>
@@ -9161,11 +10195,10 @@ export default function FloorPlan({
                                   <button
                                     type="button"
                                     onClick={() => updateActiveWidget({ showName: !activeWidget.showName })}
-                                    className={`py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer flex items-center justify-between gap-1 ${
-                                      activeWidget.showName
-                                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
-                                        : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-                                    }`}
+                                    className={`py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer flex items-center justify-between gap-1 ${activeWidget.showName
+                                      ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                                      : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                      }`}
                                   >
                                     <span>Nama</span>
                                     {activeWidget.showName && <Check size={10} />}
@@ -9173,11 +10206,10 @@ export default function FloorPlan({
                                   <button
                                     type="button"
                                     onClick={() => updateActiveWidget({ showStatus: !activeWidget.showStatus })}
-                                    className={`py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer flex items-center justify-between gap-1 ${
-                                      activeWidget.showStatus
-                                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
-                                        : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-                                    }`}
+                                    className={`py-1 px-2 rounded-lg text-[10.5px] font-semibold border transition-colors cursor-pointer flex items-center justify-between gap-1 ${activeWidget.showStatus
+                                      ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                                      : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                      }`}
                                   >
                                     <span>Status</span>
                                     {activeWidget.showStatus && <Check size={10} />}
@@ -9191,11 +10223,10 @@ export default function FloorPlan({
                                       <button
                                         type="button"
                                         onClick={() => updateActiveWidget({ field: '' })}
-                                        className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
-                                          !activeWidget.field
-                                            ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                                            : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-                                        }`}
+                                        className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${!activeWidget.field
+                                          ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
+                                          : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                          }`}
                                       >
                                         Otomatis
                                       </button>
@@ -9206,11 +10237,10 @@ export default function FloorPlan({
                                             key={m.key}
                                             type="button"
                                             onClick={() => updateActiveWidget({ field: m.key })}
-                                            className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
-                                              isOn
-                                                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                                                : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-                                            }`}
+                                            className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${isOn
+                                              ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
+                                              : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
+                                              }`}
                                           >
                                             {m.label}
                                           </button>
@@ -9240,29 +10270,48 @@ export default function FloorPlan({
                   })()}
 
                   {/* 3. Ubah Tipe Dinding 1-Klik */}
-                  {inspectedTarget?.obj && !['furniture', 'text_label', 'custom_group', 'room'].includes(objType) && inspectedTarget.kind !== 'device' && (
-                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-1.5">
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
+                  {isEditableWall && (
+                    <div className="pt-3 border-t border-neutral-800 space-y-1.5">
+                      <span className="text-[10.5px] font-semibold text-neutral-300 uppercase tracking-[0.06em] block">
                         Tipe Dinding
                       </span>
                       <div className="grid grid-cols-2 gap-1.5">
                         {[
-                          { id: 'wall', label: 'Dinding Polos' },
-                          { id: 'door_wall', label: '+ Pintu' },
-                          { id: 'window_wall', label: '+ Jendela' },
+                          { id: 'wall', label: 'Polos' },
+                          { id: 'door_wall', label: 'Pintu' },
+                          { id: 'window_wall', label: 'Jendela' },
                           { id: 'glass_wall', label: 'Partisi Kaca' },
+                          { id: 'door_window_combo', label: 'Pintu + Jendela', span2: true },
                         ].map((wt) => {
-                          const isCur = (wt.id === 'door_wall' && isDoorObj) || (inspectedTarget.obj.type || 'wall') === wt.id;
+                          const isCur = wt.id === 'door_window_combo'
+                            ? hasDoorAndWindow
+                            : wt.id === 'door_wall'
+                              ? (isDoorObj && !hasDoorAndWindow)
+                              : (!isDoorObj && (inspectedTarget.obj.type || 'wall') === wt.id);
                           return (
                             <button
                               key={wt.id}
                               type="button"
-                              onClick={() => updateInspectedWallType(wt.id)}
-                              className={`py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-all duration-150 cursor-pointer border ${
-                                isCur
-                                  ? 'bg-blue-500/20 text-blue-300 border-blue-500/50 shadow-2xs'
-                                  : 'bg-slate-900/70 hover:bg-slate-800 text-slate-200 border-slate-700/60'
-                              }`}
+                              onClick={() => {
+                                if (wt.id === 'door_wall') {
+                                  updateInspectedWallProps({
+                                    type: isDoorObj ? inspectedTarget.obj.type : 'door_wall',
+                                    materialPreset: inspectedTarget.obj.materialPreset === 'glass_frosted' ? 'matte_slate' : inspectedTarget.obj.materialPreset,
+                                    hasWindow: false,
+                                  });
+                                  setActiveWallTab('door');
+                                } else {
+                                  updateInspectedWallType(wt.id);
+                                  if (wt.id === 'door_window_combo') setActiveWallTab('door');
+                                  else if (wt.id === 'window_wall') setActiveWallTab('window');
+                                  else setActiveWallTab('wall');
+                                }
+                              }}
+                              className={`py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-all duration-150 cursor-pointer border ${wt.span2 ? 'col-span-2' : ''
+                                } ${isCur
+                                  ? 'bg-amber-500 text-neutral-950 border-amber-400 font-semibold'
+                                  : 'bg-[#1e1d1b] hover:bg-[#2a2826] text-neutral-100 border-neutral-700/80'
+                                }`}
                             >
                               {wt.label}
                             </button>
@@ -9272,94 +10321,326 @@ export default function FloorPlan({
                     </div>
                   )}
 
-                  {/* 3a. Konfigurasi Pintu (Model, Posisi, Warna Pintu & Kusen) */}
-                  {isDoorObj && (
-                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-3">
-                      <div className="space-y-1.5">
-                        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
-                          Model Daun Pintu
-                        </span>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {DOOR_STYLES.map((ds, idx) => {
-                            const curStyle = inspectedTarget.obj.doorStyle || 'wood';
-                            const isAct = curStyle === ds.id;
-                            const isLastOdd = DOOR_STYLES.length % 2 === 1 && idx === DOOR_STYLES.length - 1;
-                            return (
-                              <button
-                                key={ds.id}
-                                type="button"
-                                onClick={() => updateInspectedDoorStyle(ds.id)}
-                                title={ds.desc}
-                                className={`py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-all duration-150 cursor-pointer border text-left truncate flex items-center justify-between gap-1 ${
-                                  isLastOdd ? 'col-span-2' : ''
-                                } ${
-                                  isAct
-                                    ? 'bg-blue-500/20 text-blue-300 border-blue-500/50 shadow-2xs'
-                                    : 'bg-slate-900/70 hover:bg-slate-800 text-slate-200 border-slate-700/60'
-                                }`}
-                              >
-                                <span className="truncate">{ds.label}</span>
-                                {isAct && <Check size={11} className="shrink-0 text-blue-400" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
-                          Posisi Bukaan
-                        </span>
-                        <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-slate-950/55 border border-slate-700/60">
-                          {[
-                            { id: 'door_wall_left', label: 'Kiri' },
-                            { id: 'door_wall', label: 'Tengah' },
-                            { id: 'door_wall_right', label: 'Kanan' },
-                            { id: 'door_wall_double', label: 'Ganda' },
-                          ].map((pos) => {
-                            const isAct = inspectedTarget.obj.type === pos.id;
-                            return (
-                              <button
-                                key={pos.id}
-                                type="button"
-                                onClick={() => updateInspectedWallType(pos.id)}
-                                className={`py-1 rounded-md text-[10.5px] font-semibold transition-all duration-150 cursor-pointer ${
-                                  isAct
-                                    ? 'bg-blue-600 text-white shadow-2xs'
-                                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-                                }`}
-                              >
-                                {pos.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-700/50 space-y-3">
-                        <InspectorColorPicker
-                          label="Warna Pintu"
-                          value={inspectedTarget.obj.doorColor}
-                          fallbackValue={inspectedTarget.obj.doorStyle === 'white' ? '#f8fafc' : inspectedTarget.obj.doorStyle === 'glass' ? '#242830' : '#c49a6c'}
-                          presets={DOOR_COLOR_PRESETS}
-                          isCustom={Boolean(inspectedTarget.obj.doorColor)}
-                          onChange={(col) => updateInspectedDoorColor(col)}
-                          onReset={() => updateInspectedDoorColor(null)}
-                          title="Pilih warna bebas untuk daun pintu"
-                        />
-                        <InspectorColorPicker
-                          label="Warna Kusen"
-                          value={inspectedTarget.obj.frameColor}
-                          fallbackValue={inspectedTarget.obj.doorStyle === 'glass' ? '#242830' : '#e5e7eb'}
-                          presets={FRAME_COLOR_PRESETS}
-                          isCustom={Boolean(inspectedTarget.obj.frameColor)}
-                          onChange={(col) => updateInspectedFrameColor(col)}
-                          onReset={() => updateInspectedFrameColor(null)}
-                          title="Pilih warna bebas untuk kusen pintu"
-                        />
+                  {/* 3-tab Switcher: Fokus Pintu / Jendela / Dinding */}
+                  {showWallTabs && (
+                    <div className="pt-2.5 border-t border-neutral-800">
+                      <div className={`grid gap-0.5 p-0.5 rounded-xl bg-[#0d0c0b] border border-neutral-800 ${hasDoorAndWindow ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                        {isDoorObj && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveWallTab('door')}
+                            className={`py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${activeWallTab === 'door'
+                              ? 'bg-white text-neutral-950 font-semibold shadow-sm'
+                              : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                              }`}
+                          >
+                            Pintu
+                          </button>
+                        )}
+                        {(hasDoorAndWindow || isWindowObj) && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveWallTab('window')}
+                            className={`py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${activeWallTab === 'window'
+                              ? 'bg-white text-neutral-950 font-semibold shadow-sm'
+                              : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                              }`}
+                          >
+                            Jendela
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveWallTab('wall')}
+                          className={`py-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer ${activeWallTab === 'wall'
+                            ? 'bg-white text-neutral-950 font-semibold shadow-sm'
+                            : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                            }`}
+                        >
+                          Dinding
+                        </button>
                       </div>
                     </div>
                   )}
+
+                  {/* 3a. Tab PINTU (Posisi Bebas + Preset, Model Daun, Warna Pintu & Kusen) */}
+                  {isDoorObj && activeWallTab === 'door' && (() => {
+                    const wallW = Math.max(0.5, inspectedTarget.obj.scale?.[0] || 4);
+                    const isDouble = inspectedTarget.obj.type === 'door_wall_double';
+                    const doorLocalW = isDouble
+                      ? Math.min((DOOR_WORLD_W * 2) / wallW, 0.75)
+                      : Math.min(DOOR_WORLD_W / wallW, 0.6);
+                    const minOff = -0.5 + doorLocalW / 2 + 0.03;
+                    const maxOff = 0.5 - doorLocalW / 2 - 0.03;
+                    const defaultOff = inspectedTarget.obj.type === 'door_wall_left'
+                      ? -0.5 + doorLocalW / 2 + 0.05
+                      : inspectedTarget.obj.type === 'door_wall_right'
+                        ? 0.5 - doorLocalW / 2 - 0.05
+                        : 0;
+                    const curDoorOff = typeof inspectedTarget.obj.doorOffset === 'number' && Number.isFinite(inspectedTarget.obj.doorOffset)
+                      ? Math.max(minOff, Math.min(maxOff, inspectedTarget.obj.doorOffset))
+                      : Math.max(minOff, Math.min(maxOff, defaultOff));
+                    const doorFromLeftM = Math.max(0, (curDoorOff + 0.5) * wallW);
+                    const isCustomOff = typeof inspectedTarget.obj.doorOffset === 'number' && Number.isFinite(inspectedTarget.obj.doorOffset);
+
+                    return (
+                      <div className="space-y-3">
+                        {/* Posisi Pintu: Slider Halus + Preset Cepat */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-semibold text-neutral-300 uppercase tracking-[0.06em]">
+                              Posisi Pintu
+                            </span>
+                            <span className="text-[11px] font-mono font-semibold text-amber-400 tabular-nums">
+                              {doorFromLeftM.toFixed(1)} m
+                            </span>
+                          </div>
+                          {maxOff > minOff + 0.01 && (
+                            <input
+                              type="range"
+                              min={minOff}
+                              max={maxOff}
+                              step={0.01}
+                              value={curDoorOff}
+                              onChange={(e) => updateInspectedWallProps({ doorOffset: parseFloat(e.target.value) })}
+                              className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-neutral-700 accent-amber-400"
+                            />
+                          )}
+                          <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-lg bg-[#0d0c0b] border border-neutral-800">
+                            {[
+                              { id: 'door_wall_left', label: 'Kiri' },
+                              { id: 'door_wall', label: 'Tengah' },
+                              { id: 'door_wall_right', label: 'Kanan' },
+                              { id: 'door_wall_double', label: 'Ganda' },
+                            ].map((pos) => {
+                              const isAct = (!isCustomOff && inspectedTarget.obj.type === pos.id) || (pos.id === 'door_wall_double' && isDouble);
+                              return (
+                                <button
+                                  key={pos.id}
+                                  type="button"
+                                  onClick={() => updateInspectedWallProps({ type: pos.id, doorOffset: null })}
+                                  className={`py-1 rounded-md text-[10.5px] font-medium transition-all duration-150 cursor-pointer ${isAct
+                                    ? 'bg-white text-neutral-950 font-semibold'
+                                    : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                                    }`}
+                                >
+                                  {pos.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Model Daun Pintu */}
+                        <div className="space-y-1.5 pt-2.5 border-t border-neutral-800">
+                          <span className="text-[10.5px] font-semibold text-neutral-300 uppercase tracking-[0.06em] block">
+                            Model Daun Pintu
+                          </span>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {DOOR_STYLES.map((ds, idx) => {
+                              const curStyle = inspectedTarget.obj.doorStyle || 'wood';
+                              const isAct = curStyle === ds.id;
+                              const isLastOdd = DOOR_STYLES.length % 2 === 1 && idx === DOOR_STYLES.length - 1;
+                              return (
+                                <button
+                                  key={ds.id}
+                                  type="button"
+                                  onClick={() => updateInspectedDoorStyle(ds.id)}
+                                  title={ds.desc}
+                                  className={`py-1.5 px-2.5 rounded-lg text-[10.5px] font-medium transition-all duration-150 cursor-pointer border text-left truncate flex items-center justify-between gap-1 ${isLastOdd ? 'col-span-2' : ''
+                                    } ${isAct
+                                      ? 'bg-amber-500 text-neutral-950 border-amber-400 font-semibold'
+                                      : 'bg-[#1e1d1b] hover:bg-[#2a2826] text-neutral-100 border-neutral-700/80'
+                                    }`}
+                                >
+                                  <span className="truncate">{ds.label}</span>
+                                  {isAct && <Check size={11} className="shrink-0 text-neutral-950" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Warna Pintu & Kusen */}
+                        <div className="pt-2.5 border-t border-neutral-800 space-y-2.5">
+                          <InspectorColorPicker
+                            label="Warna Pintu"
+                            value={inspectedTarget.obj.doorColor}
+                            fallbackValue={inspectedTarget.obj.doorStyle === 'white' ? '#f8fafc' : inspectedTarget.obj.doorStyle === 'glass' ? '#242830' : '#c49a6c'}
+                            presets={DOOR_COLOR_PRESETS}
+                            isCustom={Boolean(inspectedTarget.obj.doorColor)}
+                            onChange={(col) => updateInspectedDoorColor(col)}
+                            onReset={() => updateInspectedDoorColor(null)}
+                            title="Pilih warna bebas untuk daun pintu"
+                          />
+                          <InspectorColorPicker
+                            label="Warna Kusen"
+                            value={inspectedTarget.obj.frameColor}
+                            fallbackValue={inspectedTarget.obj.doorStyle === 'glass' ? '#242830' : '#e5e7eb'}
+                            presets={FRAME_COLOR_PRESETS}
+                            isCustom={Boolean(inspectedTarget.obj.frameColor)}
+                            onChange={(col) => updateInspectedFrameColor(col)}
+                            onReset={() => updateInspectedFrameColor(null)}
+                            title="Pilih warna bebas untuk kusen pintu"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* 3a-win. Tab JENDELA untuk Dinding Pintu + Jendela (Atur Sisi, Geser Posisi, Jumlah, Lebar, Warna) */}
+                  {hasDoorAndWindow && activeWallTab === 'window' && (() => {
+                    const dwCount = Math.max(1, Math.min(3, inspectedTarget.obj.doorWindowCount || 1));
+                    const dwWidth = Number(inspectedTarget.obj.windowWidth) > 0 ? Number(inspectedTarget.obj.windowWidth) : 1.6;
+                    const dwSide = inspectedTarget.obj.doorWindowSide || 'auto';
+                    const dwOffset = typeof inspectedTarget.obj.doorWindowOffset === 'number' && Number.isFinite(inspectedTarget.obj.doorWindowOffset)
+                      ? Math.max(-1, Math.min(1, inspectedTarget.obj.doorWindowOffset))
+                      : 0;
+                    const posLabel = dwOffset < -0.35 ? 'Kiri' : dwOffset > 0.35 ? 'Kanan' : 'Tengah';
+
+                    return (
+                      <div className="space-y-3">
+                        {/* Sisi dari Pintu */}
+                        <div className="space-y-1.5">
+                          <span className="text-[10.5px] font-semibold text-neutral-300 uppercase tracking-[0.06em] block">
+                            Sisi dari Pintu
+                          </span>
+                          <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#0d0c0b] border border-neutral-800">
+                            {[
+                              { id: 'left', label: 'Kiri' },
+                              { id: 'auto', label: 'Auto' },
+                              { id: 'right', label: 'Kanan' },
+                            ].map((s) => (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => updateInspectedWallProps({ doorWindowSide: s.id })}
+                                className={`py-1 rounded-md text-[10.5px] font-medium transition-all cursor-pointer ${dwSide === s.id
+                                  ? 'bg-white text-neutral-950 font-semibold'
+                                  : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                                  }`}
+                              >
+                                {s.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Geser Posisi Jendela di Sisi Tersebut */}
+                        <div className="space-y-2 pt-2.5 border-t border-neutral-800">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-semibold text-neutral-300 uppercase tracking-[0.06em]">
+                              Posisi Jendela
+                            </span>
+                            <span className="text-[11px] font-mono font-semibold text-amber-400">
+                              {posLabel}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-1}
+                            max={1}
+                            step={0.05}
+                            value={dwOffset}
+                            onChange={(e) => updateInspectedWallProps({ doorWindowOffset: parseFloat(e.target.value) })}
+                            className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-neutral-700 accent-amber-400"
+                          />
+                          <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#0d0c0b] border border-neutral-800">
+                            {[
+                              { val: -1, label: 'Kiri' },
+                              { val: 0, label: 'Tengah' },
+                              { val: 1, label: 'Kanan' },
+                            ].map((p) => {
+                              const isAct = Math.abs(dwOffset - p.val) < 0.12;
+                              return (
+                                <button
+                                  key={p.label}
+                                  type="button"
+                                  onClick={() => updateInspectedWallProps({ doorWindowOffset: p.val })}
+                                  className={`py-1 rounded-md text-[10.5px] font-medium transition-all cursor-pointer ${isAct
+                                    ? 'bg-white text-neutral-950 font-semibold'
+                                    : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                                    }`}
+                                >
+                                  {p.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Jumlah & Lebar Jendela */}
+                        <div className="space-y-2 pt-2.5 border-t border-neutral-800">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-medium text-neutral-200">Jumlah</span>
+                            <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#0d0c0b] border border-neutral-800 w-28">
+                              {[1, 2, 3].map((cnt) => (
+                                <button
+                                  key={cnt}
+                                  type="button"
+                                  onClick={() => updateInspectedWallProps({ doorWindowCount: cnt })}
+                                  className={`py-0.5 rounded-md text-[10.5px] font-semibold font-mono transition-colors cursor-pointer ${dwCount === cnt
+                                    ? 'bg-white text-neutral-950'
+                                    : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
+                                    }`}
+                                >
+                                  {cnt}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-medium text-neutral-200">Lebar</span>
+                            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#0d0c0b] border border-neutral-800">
+                              <button
+                                type="button"
+                                onClick={() => updateInspectedWallProps({ windowWidth: Math.max(0.6, Number((dwWidth - 0.3).toFixed(2))) })}
+                                className="w-6 h-5 flex items-center justify-center rounded-md hover:bg-neutral-800 text-neutral-100 text-xs font-semibold cursor-pointer"
+                              >
+                                −
+                              </button>
+                              <span className="text-[10.5px] font-mono text-white w-10 text-center tabular-nums">{dwWidth.toFixed(1)}m</span>
+                              <button
+                                type="button"
+                                onClick={() => updateInspectedWallProps({ windowWidth: Math.min(6, Number((dwWidth + 0.3).toFixed(2))) })}
+                                className="w-6 h-5 flex items-center justify-center rounded-md hover:bg-neutral-800 text-neutral-100 text-xs font-semibold cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+
+                          {dwCount > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => updateInspectedWallProps({ mergeDoorWindows: !inspectedTarget.obj.mergeDoorWindows })}
+                              className={`w-full py-1.5 px-2.5 rounded-lg text-[10.5px] font-medium border transition-colors cursor-pointer ${inspectedTarget.obj.mergeDoorWindows
+                                ? 'bg-amber-500 text-neutral-950 border-amber-400 font-semibold'
+                                : 'bg-[#1e1d1b] hover:bg-[#2a2826] text-neutral-100 border-neutral-700/80'
+                                }`}
+                            >
+                              {inspectedTarget.obj.mergeDoorWindows ? '✓ Frame Menyatu' : 'Gabung Frame Jendela'}
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Warna Frame Jendela */}
+                        <div className="pt-2.5 border-t border-neutral-800">
+                          <InspectorColorPicker
+                            label="Frame Jendela"
+                            value={inspectedTarget.obj.windowFrameColor}
+                            fallbackValue={inspectedTarget.obj.frameColor || '#242830'}
+                            presets={FRAME_COLOR_PRESETS}
+                            isCustom={Boolean(inspectedTarget.obj.windowFrameColor)}
+                            onChange={(col) => updateInspectedWallProps({ windowFrameColor: col })}
+                            onReset={() => updateInspectedWallProps({ windowFrameColor: null })}
+                            title="Pilih warna frame jendela"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* 3a-ii. Warna Frame Pintu Geser & Jendela Sudut */}
                   {isFrameOnlyObj && (
@@ -9378,7 +10659,7 @@ export default function FloorPlan({
                   )}
 
                   {/* 3b. Konfigurasi Jendela */}
-                  {isWindowObj && (() => {
+                  {isWindowObj && activeWallTab === 'window' && (() => {
                     const layout = getWallWindowsLayout(inspectedTarget.obj);
                     const wallW = inspectedTarget.obj.scale?.[0] || 1;
                     const currentWinMeters = layout.winLocalW * wallW;
@@ -9407,11 +10688,10 @@ export default function FloorPlan({
                                 key={cnt}
                                 type="button"
                                 onClick={() => updateInspectedWindowCount(cnt)}
-                                className={`py-1 rounded-md text-[11px] font-bold font-mono transition-all duration-150 cursor-pointer ${
-                                  isAct
-                                    ? 'bg-blue-600 text-white shadow-2xs'
-                                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-                                }`}
+                                className={`py-1 rounded-md text-[11px] font-bold font-mono transition-all duration-150 cursor-pointer ${isAct
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                                  }`}
                                 title={`Pasang ${cnt} jendela di dinding ini`}
                               >
                                 {cnt}
@@ -9485,11 +10765,10 @@ export default function FloorPlan({
                                 key={pos.label}
                                 type="button"
                                 onClick={() => updateInspectedWindowOffsetAt(0, pos.val, true)}
-                                className={`py-1 rounded-md text-[10.5px] font-semibold transition-all duration-150 cursor-pointer ${
-                                  pos.active
-                                    ? 'bg-blue-600 text-white shadow-2xs'
-                                    : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-                                }`}
+                                className={`py-1 rounded-md text-[10.5px] font-semibold transition-all duration-150 cursor-pointer ${pos.active
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                                  }`}
                               >
                                 {pos.label}
                               </button>
@@ -9514,9 +10793,9 @@ export default function FloorPlan({
                   })()}
 
                   {/* 4. Dimensi Meter (P / T / L) — Clean Axis Inputs Without Browser Spinners */}
-                  {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && objType !== 'custom_group' && (
-                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5 space-y-1.5">
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-[0.07em] block">
+                  {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && objType !== 'custom_group' && (!showWallTabs || activeWallTab === 'wall') && (
+                    <div className="pt-2.5 border-t border-neutral-800 space-y-1.5">
+                      <span className="text-[10.5px] font-semibold text-neutral-300 uppercase tracking-[0.06em] block">
                         {objType === 'furniture' ? 'Skala Ukuran (X / Y / Z)' : 'Dimensi (Meter)'}
                       </span>
                       <div className="grid grid-cols-3 gap-1.5">
@@ -9528,11 +10807,11 @@ export default function FloorPlan({
                           <div
                             key={dim.label}
                             title={dim.full}
-                            className="flex flex-col gap-0.5 px-2 py-1.5 rounded-lg bg-slate-950/60 border border-slate-700/60 focus-within:border-blue-500/70 transition-colors"
+                            className="flex flex-col gap-0.5 px-2 py-1.5 rounded-lg bg-[#1e1d1b] border border-neutral-700/80 focus-within:border-amber-400 transition-colors"
                           >
                             <div className="flex items-center gap-1">
                               <span className={`w-1.5 h-1.5 rounded-full ${dim.accent}`} />
-                              <span className="text-[9.5px] font-semibold text-slate-400 uppercase">{dim.label}</span>
+                              <span className="text-[9.5px] font-semibold text-neutral-300 uppercase">{dim.label}</span>
                             </div>
                             <div className="flex items-baseline gap-0.5">
                               <input
@@ -9541,9 +10820,9 @@ export default function FloorPlan({
                                 min="0.1"
                                 value={Number(dim.val).toFixed(2)}
                                 onChange={(e) => updateInspectedScale(dim.idx, e.target.value)}
-                                className="w-full min-w-0 bg-transparent text-slate-100 font-mono tabular-nums text-[12px] font-semibold outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-full min-w-0 bg-transparent text-white font-mono tabular-nums text-[12px] font-semibold outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
-                              <span className="text-[9.5px] text-slate-500 font-mono shrink-0">m</span>
+                              <span className="text-[9.5px] text-neutral-400 font-mono shrink-0">m</span>
                             </div>
                           </div>
                         ))}
@@ -9552,8 +10831,8 @@ export default function FloorPlan({
                   )}
 
                   {/* 5. Warna & Material Dinding */}
-                  {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && (
-                    <div className="rounded-xl bg-slate-800/40 border border-slate-700/60 p-2.5">
+                  {inspectedTarget?.obj && inspectedTarget.kind !== 'device' && (!showWallTabs || activeWallTab === 'wall') && (
+                    <div className="pt-2.5 border-t border-neutral-800">
                       <InspectorColorPicker
                         label="Material & Warna Dinding"
                         value={inspectedTarget.obj.customColor || inspectedTarget.obj.color || null}
@@ -9614,11 +10893,10 @@ export default function FloorPlan({
                                   )
                                 );
                               }}
-                              className={`flex items-center gap-2 p-1.5 rounded-lg border transition-all cursor-pointer text-left ${
-                                isSel
-                                  ? 'bg-primary-500/15 border-primary-500/50 text-primary-400'
-                                  : 'bg-slate-900/60 border-slate-700/70 hover:border-slate-600 text-slate-200'
-                              }`}
+                              className={`flex items-center gap-2 p-1.5 rounded-lg border transition-all cursor-pointer text-left ${isSel
+                                ? 'bg-primary-500/15 border-primary-500/50 text-primary-400'
+                                : 'bg-slate-900/60 border-slate-700/70 hover:border-slate-600 text-slate-200'
+                                }`}
                             >
                               <span
                                 className="w-6 h-6 rounded-md border border-black/15 shrink-0"
@@ -9680,7 +10958,7 @@ export default function FloorPlan({
             <div
               onWheel={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              className="absolute top-[4.25rem] left-[4.5rem] z-30 w-72 max-h-[calc(100%-5.25rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 transition-colors"
+              className="absolute top-[3.5rem] sm:top-[4.25rem] left-[3.25rem] sm:left-[4.5rem] z-30 w-[min(272px,calc(100%-4rem))] sm:w-72 max-h-[calc(100%-7.25rem)] sm:max-h-[calc(100%-5.25rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 transition-colors"
             >
               <div className="shrink-0 px-3.5 py-2.5 flex items-center justify-between border-b border-slate-700/70">
                 <span className="font-bold text-xs text-slate-100">First floor • Layers</span>
@@ -9724,11 +11002,10 @@ export default function FloorPlan({
                       <React.Fragment key={w.id}>
                         <div
                           onClick={() => setSelectedObj({ type: 'wall', id: w.id })}
-                          className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors ${
-                            isSelected
-                              ? 'bg-blue-500/15 border border-blue-500/40 text-blue-500'
-                              : 'hover:bg-slate-800/80 border border-transparent text-slate-200'
-                          }`}
+                          className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors ${isSelected
+                            ? 'bg-blue-500/15 border border-blue-500/40 text-blue-500'
+                            : 'hover:bg-slate-800/80 border border-transparent text-slate-200'
+                            }`}
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
                             <button
@@ -9739,11 +11016,10 @@ export default function FloorPlan({
                                   prev.includes(w.id) ? prev.filter((id) => id !== w.id) : [...prev, w.id]
                                 );
                               }}
-                              className={`shrink-0 transition-colors cursor-pointer ${
-                                selectedForGroup.includes(w.id)
-                                  ? 'text-primary-400'
-                                  : 'text-slate-500 hover:text-slate-300'
-                              }`}
+                              className={`shrink-0 transition-colors cursor-pointer ${selectedForGroup.includes(w.id)
+                                ? 'text-primary-400'
+                                : 'text-slate-500 hover:text-slate-300'
+                                }`}
                               title="Centang untuk gabung menjadi 1 grup"
                             >
                               {selectedForGroup.includes(w.id) ? <CheckSquare size={13} /> : <Square size={13} />}
@@ -9803,11 +11079,10 @@ export default function FloorPlan({
                                 <div
                                   key={c.id}
                                   onClick={() => setSelectedObj({ type: 'wall', id: c.id })}
-                                  className={`flex items-center justify-between px-2 py-1 rounded-lg cursor-pointer transition-colors ${
-                                    isChildSel
-                                      ? 'bg-blue-500/15 text-blue-500 font-semibold'
-                                      : 'hover:bg-slate-800 text-slate-300'
-                                  } ${c.hidden ? 'opacity-45' : ''}`}
+                                  className={`flex items-center justify-between px-2 py-1 rounded-lg cursor-pointer transition-colors ${isChildSel
+                                    ? 'bg-blue-500/15 text-blue-500 font-semibold'
+                                    : 'hover:bg-slate-800 text-slate-300'
+                                    } ${c.hidden ? 'opacity-45' : ''}`}
                                 >
                                   <span className="text-[11px] truncate">{c.name || `Elemen ${cIdx + 1}`}</span>
                                   <button
@@ -9912,18 +11187,17 @@ export default function FloorPlan({
 
           {/* ── 3. BOTTOM-CENTER UNIFIED FLOATING CAMERA DOCK ── */}
           {!isSidebarPreview && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30">
-              <div className="h-12 px-2 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-[0_12px_32px_rgba(0,0,0,0.28)] flex items-center gap-1.5">
+            <div className="absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100%-1rem)]">
+              <div className="h-10 sm:h-12 px-1.5 sm:px-2 rounded-xl sm:rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-[0_12px_32px_rgba(0,0,0,0.28)] flex items-center gap-1 sm:gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
                 {/* Display Settings Button */}
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setShowSettingsPopover(!showSettingsPopover)}
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                      showSettingsPopover
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                    }`}
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${showSettingsPopover
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                      }`}
                     title="Pengaturan Tampilan"
                   >
                     <SlidersHorizontal size={15} />
@@ -9966,11 +11240,10 @@ export default function FloorPlan({
                       setIsExploreMode(false);
                       handleSwitchCameraView('top2d');
                     }}
-                    className={`h-7 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                      cameraViewMode === 'top2d' && !isExploreMode
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
-                    }`}
+                    className={`h-7 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${cameraViewMode === 'top2d' && !isExploreMode
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
+                      }`}
                     title="Tampilan Denah Atas 2D"
                   >
                     2D
@@ -9982,11 +11255,10 @@ export default function FloorPlan({
                       setIsExploreMode(false);
                       handleSwitchCameraView('orbit');
                     }}
-                    className={`h-7 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                      cameraViewMode === 'orbit' && !isExploreMode
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
-                    }`}
+                    className={`h-7 px-3 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${cameraViewMode === 'orbit' && !isExploreMode
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
+                      }`}
                     title="Tampilan Dollhouse 3D"
                   >
                     3D
@@ -10008,11 +11280,10 @@ export default function FloorPlan({
                         setShowSettingsPopover(false);
                       }
                     }}
-                    className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                      isExploreMode
-                        ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
-                        : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
-                    }`}
+                    className={`h-7 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer ${isExploreMode
+                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/70'
+                      }`}
                     title="Mode Jelajah Avatar (WASD)"
                   >
                     <User size={14} strokeWidth={2.2} />
@@ -10027,14 +11298,6 @@ export default function FloorPlan({
                   type="button"
                   onClick={() => window.dispatchEvent(new Event('zoom-out'))}
                   className="w-8 h-8 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
-                  title="Perkecil (Zoom Out)"
-                >
-                  <ZoomOut size={15} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new Event('zoom-in'))}
                   className="w-8 h-8 rounded-xl text-slate-300 hover:text-slate-100 hover:bg-slate-800/90 flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                   title="Perbesar (Zoom In)"
                 >
@@ -10047,11 +11310,10 @@ export default function FloorPlan({
                 <button
                   type="button"
                   onClick={toggleFullscreen}
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
-                    isFullscreen
-                      ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
-                      : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
-                  }`}
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer ${isFullscreen
+                    ? 'bg-primary-500 text-white shadow-[0_2px_10px_rgb(var(--primary-500)/0.4)]'
+                    : 'text-slate-300 hover:text-slate-100 hover:bg-slate-800/90'
+                    }`}
                   title={isFullscreen ? 'Keluar Layar Penuh (Esc / F)' : 'Mode Layar Penuh (F)'}
                 >
                   {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
@@ -10098,104 +11360,104 @@ export default function FloorPlan({
               display: cameraViewMode === 'top2d' && !isExploreMode && !isSidebarPreview ? 'none' : 'block',
             }}
           >
-          <Canvas 
-            shadows={!isSidebarPreview}
-            frameloop={isSidebarPreview ? "demand" : "always"}
-            gl={{ 
-              preserveDrawingBuffer: !isSidebarPreview, 
-              antialias: !isSidebarPreview,
-              toneMapping: THREE.ACESFilmicToneMapping,
-              toneMappingExposure: 1.08 * lightingIntensityScale,
-            }} 
-            camera={{ 
-              position: isSidebarPreview ? [13, 18, 15] : [8.5, 13.5, 11.5], 
-              fov: isSidebarPreview ? 38 : 40 
-            }}
-          >
-            <color attach="background" args={[isCapturing ? '#ffffff' : (isLightMode ? '#f1f5f9' : '#060811')]} />
+            <Canvas
+              shadows={!isSidebarPreview}
+              frameloop={isSidebarPreview ? "demand" : "always"}
+              gl={{
+                preserveDrawingBuffer: !isSidebarPreview,
+                antialias: !isSidebarPreview,
+                toneMapping: THREE.ACESFilmicToneMapping,
+                toneMappingExposure: 1.08 * lightingIntensityScale,
+              }}
+              camera={{
+                position: isSidebarPreview ? [13, 18, 15] : [8.5, 13.5, 11.5],
+                fov: isSidebarPreview ? 38 : 40
+              }}
+            >
+              <color attach="background" args={[isCapturing ? '#ffffff' : (isLightMode ? '#f1f5f9' : '#060811')]} />
 
-            {/* Architectural Studio Global Illumination (Crisp White Plaster & Warm Oak Realism) */}
-            <ambientLight
-              intensity={(isCapturing ? 1.85 : 0.72) * lightingIntensityScale}
-              color={lightingMode === 'warm' ? '#fef3c7' : '#f8fafc'}
-            />
-
-            {/* Key Sun Directional Light from Upper-Left with Soft Penumbra Corner Shadows */}
-            <directionalLight
-              castShadow={!isCapturing && !isSidebarPreview && cameraViewMode !== 'top2d'}
-              position={[-18, 28, 16]}
-              intensity={(isCapturing ? 0.85 : 1.75) * lightingIntensityScale}
-              shadow-mapSize={isWidget ? [512, 512] : [2048, 2048]}
-              shadow-camera-left={-38}
-              shadow-camera-right={38}
-              shadow-camera-top={38}
-              shadow-camera-bottom={-38}
-              shadow-radius={3.5}
-              shadow-bias={-0.00015}
-              color={lightingMode === 'warm' ? '#fde68a' : '#fffdf8'}
-            />
-
-            {/* Cool Sky & Warm Bounce Fill Lights for Perpendicular Wall Contrast */}
-            <directionalLight
-              position={[16, 20, -14]}
-              intensity={0.52 * lightingIntensityScale}
-              color="#dbeafe"
-            />
-            <directionalLight
-              position={[12, 12, 18]}
-              intensity={0.38 * lightingIntensityScale}
-              color="#fffbeb"
-            />
-            <hemisphereLight
-              skyColor="#ffffff"
-              groundColor="#d6c5ae"
-              intensity={0.65}
-            />
-
-            {/* Offline Virtual Studio Environment (Softboxes for Glass, Satin Oak & Plaster IBL) */}
-            {!isCapturing && !isSidebarPreview && (
-              <Environment resolution={256} frames={1} environmentIntensity={isLightMode ? 0.85 : 0.72}>
-                <Lightformer form="rect" intensity={1.9} color="#ffffff" position={[0, 14, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[24, 24, 1]} />
-                <Lightformer form="rect" intensity={2.4} color="#fff7ed" position={[-12, 8, 8]} rotation={[0, Math.PI / 3, 0]} scale={[14, 10, 1]} />
-                <Lightformer form="rect" intensity={1.35} color="#e0f2fe" position={[14, 7, -6]} rotation={[0, -Math.PI / 2.2, 0]} scale={[14, 8, 1]} />
-                <Lightformer form="rect" intensity={0.95} color="#f8fafc" position={[0, 5, -14]} rotation={[0, 0, 0]} scale={[16, 6, 1]} />
-              </Environment>
-            )}
-            
-            <Suspense fallback={null}>
-              <RoomLayout 
-                devices={currentRoomDevices} 
-                editMode={effectiveEditMode} 
-                activeTab={activeTab === 'devices' ? 'devices' : 'walls'}
-                walls={walls} setWalls={setWallsWithHistory}
-                selectedObj={selectedObj} setSelectedObj={setSelectedObj}
-                selectedForGroup={selectedForGroup}
-                transformMode={transformMode}
-                onPlaceDevice={handlePlaceDevice}
-                orbitRef={orbitRef}
-                hiddenDevices={hiddenDevices}
-                roomName={roomName}
-                isExploreMode={isExploreMode}
-                showAvatar={showAvatar}
-                floorPreset={floorPreset}
-                drawWallMode={drawWallMode}
-                onDrawWallSegment={handleDrawWallSegment}
-                isCapturing={isCapturing}
-                isSidebarPreview={isSidebarPreview}
-                showRuler={showRuler}
-                snapEnabled={snapEnabled}
-                cameraViewMode={cameraViewMode}
-                deviceHudConfigs={deviceHudConfigs}
-                onUpdateDeviceHudConfig={handleUpdateDeviceHudConfig}
-                activeDeviceWidgetId={activeDeviceWidgetId}
-                onSelectDeviceWidget={setActiveDeviceWidgetId}
-                onRefreshDevices={fetchDevicesLive}
+              {/* Architectural Studio Global Illumination (Crisp White Plaster & Warm Oak Realism) */}
+              <ambientLight
+                intensity={(isCapturing ? 1.85 : 0.72) * lightingIntensityScale}
+                color={lightingMode === 'warm' ? '#fef3c7' : '#f8fafc'}
               />
+
+              {/* Key Sun Directional Light from Upper-Left with Soft Penumbra Corner Shadows */}
+              <directionalLight
+                castShadow={!isCapturing && !isSidebarPreview && cameraViewMode !== 'top2d'}
+                position={[-18, 28, 16]}
+                intensity={(isCapturing ? 0.85 : 1.75) * lightingIntensityScale}
+                shadow-mapSize={isWidget ? [512, 512] : [2048, 2048]}
+                shadow-camera-left={-38}
+                shadow-camera-right={38}
+                shadow-camera-top={38}
+                shadow-camera-bottom={-38}
+                shadow-radius={3.5}
+                shadow-bias={-0.00015}
+                color={lightingMode === 'warm' ? '#fde68a' : '#fffdf8'}
+              />
+
+              {/* Cool Sky & Warm Bounce Fill Lights for Perpendicular Wall Contrast */}
+              <directionalLight
+                position={[16, 20, -14]}
+                intensity={0.52 * lightingIntensityScale}
+                color="#dbeafe"
+              />
+              <directionalLight
+                position={[12, 12, 18]}
+                intensity={0.38 * lightingIntensityScale}
+                color="#fffbeb"
+              />
+              <hemisphereLight
+                skyColor="#ffffff"
+                groundColor="#d6c5ae"
+                intensity={0.65}
+              />
+
+              {/* Offline Virtual Studio Environment (Softboxes for Glass, Satin Oak & Plaster IBL) */}
               {!isCapturing && !isSidebarPreview && (
-                <ContactShadows position={[0, -0.96, 0]} opacity={isLightMode ? 0.38 : 0.62} scale={55} blur={2.4} far={8} color={isLightMode ? '#334155' : '#020617'} />
+                <Environment resolution={256} frames={1} environmentIntensity={isLightMode ? 0.85 : 0.72}>
+                  <Lightformer form="rect" intensity={1.9} color="#ffffff" position={[0, 14, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[24, 24, 1]} />
+                  <Lightformer form="rect" intensity={2.4} color="#fff7ed" position={[-12, 8, 8]} rotation={[0, Math.PI / 3, 0]} scale={[14, 10, 1]} />
+                  <Lightformer form="rect" intensity={1.35} color="#e0f2fe" position={[14, 7, -6]} rotation={[0, -Math.PI / 2.2, 0]} scale={[14, 8, 1]} />
+                  <Lightformer form="rect" intensity={0.95} color="#f8fafc" position={[0, 5, -14]} rotation={[0, 0, 0]} scale={[16, 6, 1]} />
+                </Environment>
               )}
-            </Suspense>
-          </Canvas>
+
+              <Suspense fallback={null}>
+                <RoomLayout
+                  devices={currentRoomDevices}
+                  editMode={effectiveEditMode}
+                  activeTab={activeTab === 'devices' ? 'devices' : 'walls'}
+                  walls={walls} setWalls={setWallsWithHistory}
+                  selectedObj={selectedObj} setSelectedObj={setSelectedObj}
+                  selectedForGroup={selectedForGroup}
+                  transformMode={transformMode}
+                  onPlaceDevice={handlePlaceDevice}
+                  orbitRef={orbitRef}
+                  hiddenDevices={hiddenDevices}
+                  roomName={roomName}
+                  isExploreMode={isExploreMode}
+                  showAvatar={showAvatar}
+                  floorPreset={floorPreset}
+                  drawWallMode={drawWallMode}
+                  onDrawWallSegment={handleDrawWallSegment}
+                  isCapturing={isCapturing}
+                  isSidebarPreview={isSidebarPreview}
+                  showRuler={showRuler}
+                  snapEnabled={snapEnabled}
+                  cameraViewMode={cameraViewMode}
+                  deviceHudConfigs={deviceHudConfigs}
+                  onUpdateDeviceHudConfig={handleUpdateDeviceHudConfig}
+                  activeDeviceWidgetId={activeDeviceWidgetId}
+                  onSelectDeviceWidget={setActiveDeviceWidgetId}
+                  onRefreshDevices={fetchDevicesLive}
+                />
+                {!isCapturing && !isSidebarPreview && (
+                  <ContactShadows position={[0, -0.96, 0]} opacity={isLightMode ? 0.38 : 0.62} scale={55} blur={2.4} far={8} color={isLightMode ? '#334155' : '#020617'} />
+                )}
+              </Suspense>
+            </Canvas>
           </div>
         </div>
 
@@ -10204,7 +11466,7 @@ export default function FloorPlan({
           <div
             onWheel={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="absolute left-[4.5rem] top-[4.25rem] bottom-4 max-h-[calc(100%-5.25rem)] z-30 w-80 max-w-[calc(100vw-5.5rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 transition-colors"
+            className="absolute left-[3.25rem] sm:left-[4.5rem] top-[3.5rem] sm:top-[4.25rem] bottom-14 sm:bottom-4 max-h-[calc(100%-7.25rem)] sm:max-h-[calc(100%-5.25rem)] z-30 w-[min(300px,calc(100%-4rem))] sm:w-80 bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100 transition-colors"
           >
             {/* Drawer Header + Close Button */}
             <div className="shrink-0 px-4 py-3 flex items-center justify-between border-b border-slate-700/70">
@@ -10259,11 +11521,10 @@ export default function FloorPlan({
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                        isAct
-                          ? 'bg-primary-500 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${isAct
+                        ? 'bg-primary-500 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+                        }`}
                     >
                       {tab.label}
                     </button>
@@ -10310,11 +11571,10 @@ export default function FloorPlan({
                     <button
                       type="button"
                       onClick={() => setDrawWallMode(!drawWallMode)}
-                      className={`group flex flex-col items-center justify-start gap-1.5 p-2 rounded-xl border transition-all cursor-pointer ${
-                        drawWallMode
-                          ? 'bg-blue-500/15 border-blue-500/50 text-blue-500 shadow-sm'
-                          : 'bg-slate-800/75 hover:bg-slate-800 border-slate-700/70 hover:border-blue-500/40 text-slate-200 hover:text-slate-100'
-                      }`}
+                      className={`group flex flex-col items-center justify-start gap-1.5 p-2 rounded-xl border transition-all cursor-pointer ${drawWallMode
+                        ? 'bg-blue-500/15 border-blue-500/50 text-blue-500 shadow-sm'
+                        : 'bg-slate-800/75 hover:bg-slate-800 border-slate-700/70 hover:border-blue-500/40 text-slate-200 hover:text-slate-100'
+                        }`}
                       title="Gambar Dinding Manual di Lantai (Titik A → B)"
                     >
                       <ArchSymbol type="draw_wall" active={drawWallMode} dark={!isLightMode} />
@@ -10399,6 +11659,7 @@ export default function FloorPlan({
                       { key: 'sliding_door', type: 'sliding_door', symbol: 'sliding_door', label: 'Pintu Geser', title: 'Pintu Geser Kaca', scale: [7, 4, 0.35] },
                       { key: 'door_left', type: 'door_wall_left', doorStyle: 'wood', symbol: 'door_wall_left', label: 'Pintu Kiri', title: 'Dinding + Pintu Kiri', scale: [8, 4, 0.35] },
                       { key: 'door_right', type: 'door_wall_right', doorStyle: 'wood', symbol: 'door_wall_right', label: 'Pintu Kanan', title: 'Dinding + Pintu Kanan', scale: [8, 4, 0.35] },
+                      { key: 'door_window', type: 'door_wall_left', doorStyle: 'wood', hasWindow: true, doorWindowCount: 1, symbol: 'door_window_wall', label: 'Pintu + Jendela', title: 'Dinding dengan Pintu dan Jendela Sekaligus', scale: [10, 4, 0.35] },
                       { key: 'window_wall', type: 'window_wall', symbol: 'window_wall', label: 'Jendela', title: 'Jendela Panorama', scale: [6, 4, 0.35] },
                       { key: 'french_window', type: 'french_window', symbol: 'french_window', label: 'Jendela Penuh', title: 'Jendela Kaca Penuh (French Window)', scale: [6.5, 4, 0.35] },
                       { key: 'bay_window', type: 'bay_window', symbol: 'bay_window', label: 'Jendela Teluk', title: 'Jendela Teluk (Bay Window)', scale: [6, 4, 0.35] },
@@ -10416,6 +11677,7 @@ export default function FloorPlan({
                               scale: item.scale,
                               name: item.title,
                               ...(item.doorStyle ? { doorStyle: item.doorStyle } : {}),
+                              ...(item.hasWindow ? { hasWindow: true, doorWindowCount: item.doorWindowCount || 1 } : {}),
                               ...(item.materialPreset ? { materialPreset: item.materialPreset } : {}),
                             })
                           }
@@ -10500,30 +11762,26 @@ export default function FloorPlan({
                           <div
                             key={dev.id}
                             onClick={() => setSelectedObj({ type: isPlaced ? 'device' : 'device_spawn', id: dev.id })}
-                            className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                              isSelected
-                                ? 'bg-primary-500/15 border-primary-500/50 shadow-sm'
-                                : 'bg-slate-800/75 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800'
-                            }`}
+                            className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${isSelected
+                              ? 'bg-primary-500/15 border-primary-500/50 shadow-sm'
+                              : 'bg-slate-800/75 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800'
+                              }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <div className={`relative w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                isPlaced ? 'bg-primary-500/20 text-primary-400' : 'bg-slate-700/70 text-slate-400'
-                              }`}>
+                              <div className={`relative w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isPlaced ? 'bg-primary-500/20 text-primary-400' : 'bg-slate-700/70 text-slate-400'
+                                }`}>
                                 <Cpu size={15} />
                                 <span
-                                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${
-                                    isOnline ? 'bg-emerald-400' : 'bg-slate-500'
-                                  }`}
+                                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'
+                                    }`}
                                 />
                               </div>
                               <div className="min-w-0">
                                 <div className="text-xs font-bold text-slate-100 truncate">{dev.name}</div>
                                 <div className="flex items-center gap-1.5 mt-0.5">
                                   <span
-                                    className={`text-[10px] font-semibold ${
-                                      isPlaced ? 'text-primary-400' : 'text-slate-400'
-                                    }`}
+                                    className={`text-[10px] font-semibold ${isPlaced ? 'text-primary-400' : 'text-slate-400'
+                                      }`}
                                   >
                                     {isPlaced ? 'Terpasang di 3D' : 'Klik untuk pasang'}
                                   </span>
@@ -10674,11 +11932,10 @@ export default function FloorPlan({
                                       setFloorPreset(fl.id);
                                     }
                                   }}
-                                  className={`group relative flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer text-left ${
-                                    isSel
-                                      ? 'bg-primary-500/15 border-primary-500/50 text-primary-400 shadow-sm'
-                                      : 'bg-slate-800/70 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800 text-slate-200'
-                                  }`}
+                                  className={`group relative flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer text-left ${isSel
+                                    ? 'bg-primary-500/15 border-primary-500/50 text-primary-400 shadow-sm'
+                                    : 'bg-slate-800/70 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800 text-slate-200'
+                                    }`}
                                 >
                                   <span
                                     className="w-7 h-7 rounded-lg border border-black/15 shrink-0 relative overflow-hidden shadow-inner"
@@ -10734,11 +11991,10 @@ export default function FloorPlan({
                                   key={mat.id}
                                   type="button"
                                   onClick={() => applyMaterialToSelectionOrAll(mat.id)}
-                                  className={`group flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer text-left ${
-                                    isSelectedMat
-                                      ? 'bg-primary-500/15 border-primary-500/50 text-primary-400 shadow-sm'
-                                      : 'bg-slate-800/70 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800 text-slate-200'
-                                  }`}
+                                  className={`group flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer text-left ${isSelectedMat
+                                    ? 'bg-primary-500/15 border-primary-500/50 text-primary-400 shadow-sm'
+                                    : 'bg-slate-800/70 border-slate-700/70 hover:border-slate-600 hover:bg-slate-800 text-slate-200'
+                                    }`}
                                 >
                                   <span
                                     className="w-7 h-7 rounded-lg border border-black/15 shrink-0 shadow-inner"

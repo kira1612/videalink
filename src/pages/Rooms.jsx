@@ -365,27 +365,27 @@ export default function Rooms() {
       : `${roomQuota.current ?? rooms.length} / ${roomQuota.limit}`;
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-[1400px]">
+    <div className={`${activeTab === '3d' ? 'space-y-3 sm:space-y-4' : 'space-y-6'} animate-fade-in w-full max-w-[1600px] mx-auto`}>
       {/* ── 1. HEADER (Matches Devices & Buckets Design) ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5 mb-1.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 mb-0.5 sm:mb-1.5">
             <div
-              className="w-1.5 h-7 rounded-full flex-shrink-0"
+              className="w-1.5 h-6 sm:h-7 rounded-full flex-shrink-0"
               style={{
                 background: 'linear-gradient(to bottom, rgb(var(--primary-400)), rgb(var(--primary-700)))',
               }}
             />
-            <h1 className="text-[22px] font-black text-slate-100 tracking-tight">
+            <h1 className="text-lg sm:text-[22px] font-black text-slate-100 tracking-tight truncate">
               Manajemen Ruangan
             </h1>
             {!loading && (
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700/60 text-slate-500 tabular-nums">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 sm:py-1 rounded-full bg-slate-800 border border-slate-700/60 text-slate-500 tabular-nums shrink-0">
                 {rooms.length}
               </span>
             )}
           </div>
-          <p className="text-[13px] text-slate-500 ml-4">
+          <p className={`text-xs sm:text-[13px] text-slate-500 ml-4 ${activeTab === '3d' ? 'hidden md:block' : ''}`}>
             Kelola daftar ruangan, pantau perangkat IoT, dan rancang denah 3D Anda
           </p>
         </div>
@@ -424,8 +424,7 @@ export default function Rooms() {
 
       {activeTab === '3d' ? (
         <div
-          className="vision-card overflow-hidden relative flex flex-col border border-slate-700/80 rounded-2xl shadow-xl"
-          style={{ height: 'calc(100vh - 170px)', minHeight: '620px' }}
+          className="vision-card overflow-hidden relative flex flex-col border border-slate-700/80 rounded-2xl shadow-xl h-[calc(100dvh-11.5rem)] sm:h-[calc(100dvh-12.5rem)] md:h-[calc(100dvh-13.5rem)] min-h-[360px] sm:min-h-[420px]"
         >
           {(selectedRoomId || (rooms.length > 0 ? rooms[0].id : null)) ? (() => {
             const activeRoomId = selectedRoomId || rooms[0].id;
@@ -493,17 +492,17 @@ export default function Rooms() {
             )}
 
             {/* Desktop Column Header */}
-            <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3 border-b border-slate-700/60 bg-slate-950/40 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              <div className="col-span-4">Ruangan</div>
-              <div className="col-span-4">Perangkat IoT</div>
-              <div className="col-span-2">Denah 3D</div>
-              <div className="col-span-2 text-right">Aksi</div>
+            <div className="hidden lg:grid lg:grid-cols-[minmax(190px,1.2fr)_minmax(160px,1.1fr)_minmax(155px,auto)_200px] gap-4 px-5 py-3 border-b border-slate-700/60 bg-slate-950/40 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div>Ruangan</div>
+              <div>Perangkat IoT</div>
+              <div>Denah 3D</div>
+              <div className="text-right">Aksi</div>
             </div>
 
             {loading ? (
               <div className="divide-y divide-slate-700/60">
                 {[1, 2, 3].map((n) => (
-                  <div key={n} className="px-5 py-4 flex items-center justify-between gap-4 animate-pulse">
+                  <div key={n} className="px-4 sm:px-5 py-4 flex items-center justify-between gap-4 animate-pulse">
                     <div className="flex items-center gap-3.5">
                       <div className="w-10 h-10 rounded-xl bg-slate-800" />
                       <div className="space-y-2">
@@ -526,42 +525,44 @@ export default function Rooms() {
                   return (
                     <div
                       key={room.id}
-                      className="group px-5 py-4 hover:bg-slate-800/35 transition-colors grid grid-cols-1 md:grid-cols-12 items-center gap-4"
+                      className="group px-4 sm:px-5 py-3.5 sm:py-4 hover:bg-slate-800/35 transition-colors grid grid-cols-1 lg:grid-cols-[minmax(190px,1.2fr)_minmax(160px,1.1fr)_minmax(155px,auto)_200px] items-center gap-3 lg:gap-4"
                     >
                       {/* Col 1: Room Name & Pin Badge */}
-                      <div className="md:col-span-4 flex items-center gap-3.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => openRoom3D(room.id)}
-                          className="w-10 h-10 rounded-xl bg-primary-500/12 border border-primary-500/25 group-hover:bg-primary-500 group-hover:text-white text-primary-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                          title={`Buka denah 3D ${room.name}`}
-                        >
-                          <Home size={18} />
-                        </button>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => openRoom3D(room.id)}
-                              className="font-bold text-sm text-slate-100 hover:text-primary-400 transition-colors truncate cursor-pointer text-left"
-                            >
-                              {room.name}
-                            </button>
-                            {isPinned && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
-                                <Pin size={9} className="fill-amber-400" />
-                                Pinned
-                              </span>
-                            )}
+                      <div className="flex items-center justify-between gap-3 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => openRoom3D(room.id)}
+                            className="w-10 h-10 rounded-xl bg-primary-500/12 border border-primary-500/25 group-hover:bg-primary-500 group-hover:text-white text-primary-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                            title={`Buka denah 3D ${room.name}`}
+                          >
+                            <Home size={18} />
+                          </button>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openRoom3D(room.id)}
+                                className="font-bold text-sm text-slate-100 hover:text-primary-400 transition-colors truncate cursor-pointer text-left"
+                              >
+                                {room.name}
+                              </button>
+                              {isPinned && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+                                  <Pin size={9} className="fill-amber-400" />
+                                  Pinned
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-400 mt-0.5 tabular-nums lg:hidden">
+                              {layoutMeta.widthM}×{layoutMeta.depthM}m · {layoutMeta.segments} seg
+                            </p>
                           </div>
-                          <p className="text-xs text-slate-400 mt-0.5 tabular-nums md:hidden">
-                            {devCount} perangkat · {layoutMeta.widthM} × {layoutMeta.depthM} m
-                          </p>
                         </div>
                       </div>
 
                       {/* Col 2: Connected IoT Devices */}
-                      <div className="md:col-span-4 flex flex-wrap items-center gap-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         {roomDevices.length > 0 ? (
                           <>
                             {roomDevices.slice(0, 3).map((dev) => {
@@ -597,8 +598,8 @@ export default function Rooms() {
                         )}
                       </div>
 
-                      {/* Col 3: Floor Plan Meta */}
-                      <div className="hidden md:flex md:col-span-2 items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
+                      {/* Col 3: Floor Plan Meta (Desktop only; shown under name on < lg) */}
+                      <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 font-mono tabular-nums whitespace-nowrap">
                         <Layers size={13} className="text-slate-500 shrink-0" />
                         <span>
                           {layoutMeta.widthM}×{layoutMeta.depthM}m
@@ -608,7 +609,7 @@ export default function Rooms() {
                       </div>
 
                       {/* Col 4: Actions */}
-                      <div className="md:col-span-2 flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-start sm:justify-end gap-1.5 pt-1 lg:pt-0 border-t border-slate-800/80 lg:border-t-0 shrink-0">
                         <button
                           type="button"
                           onClick={() => openRoom3D(room.id)}
